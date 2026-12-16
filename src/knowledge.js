@@ -3,9 +3,9 @@
 import { readFile } from 'node:fs/promises';
 
 const SHOP = process.env.SHOP_URL || 'https://www.clockworkrituals.com';
-const GUIDES = (process.env.GUIDE_HANDLES || 'nhap,fluoride-free-toothpaste-benefits,protect-tooth-enamel,why-use-mouthwash,oil-pulling,xylitol-toothpaste,nano-hydroxyapatite-safety,how-to-choose-nhap-toothpaste,clockwork-vs-other-nhap-toothpastes,nanoxim-toothpaste').split(',');
+const GUIDES = (process.env.GUIDE_HANDLES || 'ask-clockwork-knowledge,ask-clockwork-research,nhap,fluoride-free-toothpaste-benefits,protect-tooth-enamel,why-use-mouthwash,oil-pulling,xylitol-toothpaste,nano-hydroxyapatite-safety,how-to-choose-nhap-toothpaste,nanoxim-toothpaste').split(',');
 const POLICIES = ['refund-policy', 'shipping-policy'];
-export const PRODUCTS = (process.env.PRODUCT_HANDLES || 'peppermint-toothpaste-with-nhap,natural-kids-toothpaste-strawberry-watermelon,natural-kids-toothpaste-orange-vanilla,the-sunrise-ritual-peppermint-100g-orange-vanilla-80g,the-first-brush-ritual-peppermint-100g-strawberry-watermelon-80g').split(',');
+export const PRODUCTS = (process.env.PRODUCT_HANDLES || 'peppermint-toothpaste-with-nhap,natural-kids-toothpaste-strawberry-watermelon,natural-kids-toothpaste-orange-vanilla').split(',');
 
 const state = { pack: '', catalogue: [], builtAt: 0 };
 
