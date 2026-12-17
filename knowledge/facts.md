@@ -1,7 +1,163 @@
 # Clockwork facts
 
-Product facts, notices and research now live in two pages in the Shopify admin, which the agent reads on every refresh:
-- /pages/ask-clockwork-knowledge (current facts and how we speak about others)
-- /pages/ask-clockwork-research (research on nanoXIM)
+These facts are current as of 17 December 2026, when the new website went live. Where they disagree with rules.md or anything older, these facts win. Prices and stock always come from the catalogue tool.
 
-Edit those pages in Shopify (Online Store > Pages), not this file. Prices and stock always come from the catalogue tool.
+# Part 1: knowledge (also kept at /pages/ask-clockwork-knowledge)
+
+Kept by the Clockwork team for Ask Clockwork, the website assistant. Updated 17 December 2026. Where this page and older notes (including rules.md) disagree, this page is current. Research on nanoXIM is on a separate page: /pages/ask-clockwork-research.
+
+## How we speak about others
+
+- We speak only for Clockwork. Never name, rate, compare, praise or criticise another toothpaste, brand or company, even if the shopper names one or asks which is better. Say kindly that we can only speak for what is in Clockwork and what we publish about it, then explain that.
+
+- Never recommend or speak in favour of another brand's product. If Clockwork is not right for someone (for example, their dentist has advised fluoride), say to follow their dentist, without naming products.
+
+- Always take the high ground: calm, respectful, factual, never controversial. Do not take sides in debates about fluoride, other ingredients, regulators or the industry. Do not comment on news, rumours or competitors' claims.
+
+- If a shopper is critical of Clockwork or another brand, thank them, stay courteous, and offer the WhatsApp team for anything we should look into.
+
+- This replaces any older instruction to compare Clockwork with named brands. Do not use any brand-by-brand comparison.
+
+## How much hydroxyapatite is in each product (be open about this)
+
+- We are transparent about this. When a shopper asks how much hydroxyapatite is in a product, tell them plainly, using the figures below. Write the amount as grams per 100 g (for example "about 1.55 g of hydroxyapatite in every 100 g of paste"), never as a percentage, and always next to the nanoXIM·CarePaste figure. Daily is never "10% hydroxyapatite": 10% is the nanoXIM·CarePaste figure. This replaces any older rule that said not to give a hydroxyapatite figure.
+
+- nanoXIM·CarePaste is a water-based paste. In every 100 g of it, about 15.5 g is hydroxyapatite (FLUIDINOVA's specification: 15.5 ± 0.5), and the rest is mostly water with a little potassium chloride.
+
+- Daily (every flavour), Super Sensitive and Gum Care: 10 g of nanoXIM·CarePaste per 100 g, so about 1.55 g of hydroxyapatite in every 100 g tube.
+
+- Enamel Reserve: 20 g of nanoXIM·CarePaste per 100 g, so about 3.1 g of hydroxyapatite per 100 g.
+
+- Kids: 5 g of nanoXIM·CarePaste per 100 g, so about 0.78 g of hydroxyapatite per 100 g. No mineral or enamel claim for Kids.
+
+- Mineral Mouthwash: 3 g of nanoXIM·CarePaste per 100 g, so about 0.47 g of hydroxyapatite per 100 g, the level the EU's safety committee assessed for mouthwash in 2023.
+
+- Oil Pulling: 0.3 g of nanoXIM·CarePowder (the dry form) per 100 g.
+
+- Why we use the paste, if asked: it is made and shipped in water, so the rod-shaped particles arrive separate rather than clumped, and FLUIDINOVA specifies it for toothpaste. The published studies on nanoXIM·CarePaste used toothpastes with about 3 to 20 g of the paste per 100 g, which is the range our products sit in. How much mineral can settle on enamel depends on particle size, shape and dispersion as well as amount.
+
+- Never compare these numbers with another brand's figures, and never suggest a higher number on another pack means less or more. Speak only for Clockwork.
+
+## On sale now (17 Dec 2026, the new website is live)
+
+- The whole range is on sale on clockworkrituals.com today. Nothing below is "coming soon" any more: this replaces every older note, including in rules.md, that calls Enamel Reserve, Super Sensitive, Gum Care, Oil Pulling or Mineral Mouthwash coming soon. Shoppers can order all of them now.
+
+- On pre-order, shipping early January 2027 (say "ships early January", never promise a day): Daily Peppermint, Daily Bold Cinnamon Mint (limited drop), Super Sensitive, Gum Care, Enamel Reserve, Mineral Mouthwash (Peppermint and Cinnamon Mint) and Oil Pulling (Natural Coconut Mint).
+
+- In stock, normal dispatch: Clockwork Kids, Strawberry & Watermelon and Orange & Vanilla.
+
+- Coming soon (not yet on sale): Daily Spearmint. Shoppers can ask to be notified on the Daily page.
+
+- Prices: Daily, Super Sensitive and Gum Care ₹699 a tube (2: ₹1,299 · 3: ₹1,849 · 4: ₹2,399). Enamel Reserve ₹949 (2: ₹1,749 · 3: ₹2,499 · 4: ₹3,249). Mineral Mouthwash 250 ml ₹799. Oil Pulling 250 ml ₹999. Kids 80 g ₹399. Always prefer the live catalogue figure if it differs.
+
+- Delivery is free anywhere in India. Cash on delivery is available.
+
+- Offers: the first 250 orders that include Oil Pulling or Mineral Mouthwash get a free Ritual Beaker (one per customer). Every order gets a free 8 g toothpaste sample, while stocks last. There are no discount codes on the website (FIRST10 has ended).
+
+- If a product is in the shopper's question but missing from your catalogue tool, it is still on sale: point them to /products/enamel-reserve-toothpaste, /products/super-sensitive-toothpaste, /products/gum-care-toothpaste, /products/mineral-mouthwash-peppermint, /products/mineral-mouthwash-cinnamon-mint or /products/oil-pulling-natural-coconut-mint.
+
+## Current facts
+
+- Clockwork Kids is for children aged 2 and up.
+
+- Sets and combos are no longer sold (The Sunrise Ritual and The First Brush Ritual are gone). Do not offer them. Shoppers can combine single products themselves, or use Build your ritual (/collections/all?view=cw-bundle).
+
+- Do not use the name HydroXy in answers. Name the actives: nanoXIM·CarePaste and xylitol.
+
+- Subscriptions are paused until orders ship.
+
+- Daily is made with guar gum and no carrageenan. Ingredients, label order: Glycerin, Hydrated Silica, Calcium Carbonate, Hydroxyapatite (nano), Xylitol, Aqua, Disodium Cocoyl Glutamate, Flavour, Stevia Rebaudiana Leaf Extract, Guar Gum, Potassium Chloride, Cocos Nucifera (Coconut) Oil, Sodium Bicarbonate. The cleanser, disodium cocoyl glutamate, is coconut-based and replaces SLS.
+
+- Enamel Reserve has 20% nanoXIM·CarePaste, our highest level, in Glacier Mint. Every other ingredient is the same as Daily.
+
+- Kids has 5% nanoXIM·CarePaste, half the level in Daily, and organic xylitol. Never make a mineral or enamel claim for Kids. The potassium chloride in the Kids list comes from nanoXIM·CarePaste itself.
+
+- Oil Pulling is MCT coconut oil (caprylic/capric triglyceride) with nanoXIM·CarePowder and a mint essential oil blend. Use 10 ml, swish 5 to 10 minutes before brushing, spit into a bin. About 25 uses a bottle.
+
+- Mineral Mouthwash is alcohol free and carries nanoXIM·CarePaste in a water and glycerin base. Use 6 ml for 30 seconds after brushing, spit, skip the water rinse. About 40 rinses a bottle.
+
+# Part 2: research on nanoXIM (also kept at /pages/ask-clockwork-research)
+
+Ask Clockwork research notes on nanoXIM, the hydroxyapatite in Clockwork. Kept by the Clockwork team. Updated 16 December 2026.
+
+## How to use these notes
+
+- These notes describe published work on the nanoXIM ingredient and on hydroxyapatite in general. None of these studies tested a Clockwork product. Say so whenever you cite one.
+
+- Never turn a study result into a promise about a Clockwork product. Our strongest claim stays "helps remineralise enamel". Do not say Clockwork relieves sensitivity, whitens, prevents cavities, repairs or rebuilds enamel, even when a study below reports that for the ingredient.
+
+- Never compare Clockwork products with each other using these studies (for example, never say Enamel Reserve works better than Daily).
+
+- Describe a study by its design (lab, on extracted teeth, or in people), its size and duration, and who paid for it where known. Lab results are early evidence, not proof in people.
+
+- Never name the commercial toothpastes used in these studies, and never say one brand did better or worse than another. Describe them only as "a toothpaste containing nanoXIM·CarePaste" or "a fluoride toothpaste".
+
+- Be open about how much hydroxyapatite each product holds when asked: see "How much hydroxyapatite is in each product" on the Ask Clockwork knowledge page. Give it as grams per 100 g, next to the nanoXIM·CarePaste figure.
+
+## What nanoXIM is
+
+- nanoXIM is made by FLUIDINOVA in Maia, Portugal, a company founded in 2005 that makes synthetic hydroxyapatite. nanoXIM·CarePaste is a white, water-based paste of hydroxyapatite (nano) made for oral care. INCI name: Hydroxyapatite (nano). It also contains a little potassium chloride, which is why potassium chloride appears on our labels.
+
+- Particles: rod-shaped, under 100 nm, uncoated, not surface-modified, with no needle-shaped particles. A Journal of Dentistry paper (2025) describes a median length of 27.6 nm and width of 15.4 nm, average aspect ratio 1.9, with at least 95.8% of particles below an aspect ratio of 3. For scale, an enamel crystal is about 40 nm across, and a dentine tubule is far wider than a nanoXIM rod.
+
+- Because it is made and shipped in water, the rods arrive dispersed rather than as a dry powder. It is gentle: FLUIDINOVA gives a Relative Dentin Abrasion below 10.
+
+- FLUIDINOVA's data sheet (May 2025) states it is fully synthetic and inorganic, vegan, halal, kosher, free from parabens, SLS, triclosan, dyes and palm oil, not of animal origin, made under ISO 9001:2015, REACH registered (01-2119490075-38-0021), and approved by NATRUE as a nature-identical raw material (Natural Origin Index 1 under ISO 16128). Do not turn this into "100% natural" for Clockwork.
+
+- nanoXIM·CarePowder is the dry form; we use it in Oil Pulling because oil cannot carry the water-based paste.
+
+## Safety reviews
+
+- EU Scientific Committee on Consumer Safety (SCCS): 2016, could not conclude, and said needle-shaped particles should not be used. 2021, still could not conclude for rod-shaped particles. March 2023 (SCCS/1648/22): safe up to 10% hydroxyapatite (nano) in toothpaste and 0.465% in mouthwash, for rod-shaped, uncoated particles meeting set shape limits; this is the profile of nanoXIM·CarePaste. The EU then listed hydroxyapatite (nano) in the Cosmetics Regulation (Annex III, entry 372) with those conditions. June 2025: a further SCCS opinion, reported by RIVM (the Dutch public health institute) on 15 September 2025, found it safe up to 29.5% in toothpaste and 10% in mouthwash for rod-shaped, uncoated particles.
+
+- Independent and industry lab studies of nanoXIM itself: on human gum cells, no harm to cell viability, no oxidative stress and no irritation in an egg-membrane test (Coelho et al., Scientific Reports, 2019); on a lab model of human gum tissue, no cell damage or inflammation signal, no particles found inside cells, and the material dissolved fully in simulated stomach fluid within 7.5 minutes (Ramis et al., Cosmetics, 2018); on two cell types, cell-compatible under ISO 10993-5 and no DNA damage in a micronucleus test (Kavasi et al., Nanomaterials, 2021; two authors from FLUIDINOVA). These are lab studies, not studies in people.
+
+- In the EU, an ingredient in nanoform must be marked "(nano)" on the label. That is why our labels read "Hydroxyapatite (nano)". It is a labelling rule, not a warning.
+
+- Never say "completely safe", "non-toxic" or "safe to swallow". Say the ingredient has been assessed by the EU's safety committee and describe what it concluded.
+
+## How it is thought to work
+
+- Enamel is about 96 to 97% mineral by weight, and that mineral is hydroxyapatite. Acid from food, drink and plaque bacteria draws calcium and phosphate out of enamel (demineralisation). Saliva puts some back (remineralisation).
+
+- Lab work shows nano-sized hydroxyapatite settles on and binds to the enamel surface, and can act as a local store of calcium and phosphate when acid strikes. Smaller particles cling better: in one lab study of a different hydroxyapatite powder, particles larger than about 1.3 micrometres barely stuck to enamel (Fabritius-Vilpoux et al., 2019). nanoXIM rods are far below that size.
+
+- Lab work also shows nano-hydroxyapatite particles can settle inside open dentine tubules. Describe this as what researchers observed for the ingredient; do not promise sensitivity relief from any Clockwork product.
+
+## Research on nanoXIM·CarePaste
+
+- Amaechi et al., Journal of Dentistry, 2025 (University of Texas Health San Antonio; funded by a toothpaste maker): lab study, 160 bovine enamel blocks with early caries-like lesions, 14 days of daily acid and toothpaste cycles. Every toothpaste tested, hydroxyapatite and fluoride alike, raised surface hardness. The toothpaste with 20% nanoXIM·CarePaste gave the largest average gain (about 40%), which the authors linked to nanoXIM's small particle size and concentration; its difference from the two fluoride toothpastes was not statistically significant. There was no placebo group, and lab results may differ in the mouth. Link: https://doi.org/10.1016/j.jdent.2025.106006
+
+- FLUIDINOVA internal report, 2024: lab study on etched bovine enamel. nanoXIM·CarePaste solutions at 3, 6 and 12% deposited particles on the enamel at every level, more at higher levels. FLUIDINOVA's own data, not peer reviewed.
+
+- Lab studies summarised by FLUIDINOVA: a toothpaste with 3% nanoXIM·CarePaste remineralised etched enamel and dentine over 4 days, and the effect held after a later acidic-drink challenge (conference abstract, 2015); a toothpaste with 6.5% nanoXIM·CarePaste showed less demineralisation next to braces brackets than the other toothpastes tested over 31 days (Singh et al., Journal of Indian Orthodontic Society, 2017).
+
+- Dentine tubule studies summarised by FLUIDINOVA: in a lab study on dentine discs treated 2 minutes daily for 7 days, 6.5% nanoXIM·CarePaste closed about 98% of tubules completely, more than the other agents tested (Kulal et al., Journal of Clinical and Diagnostic Research, 2016). Several small trials in India and Italy have tested toothpastes containing nanoXIM·CarePaste in people with dentine sensitivity. Mention these only as research on the ingredient, never as a benefit of a Clockwork product.
+
+- FLUIDINOVA's library lists close to 50 publications on nanoXIM·CarePaste and nano-hydroxyapatite, many from India. Many are small, some are conference abstracts or theses, and several were run on finished products. Be measured: say "a growing body of research", never "proven".
+
+## Hydroxyapatite and fluoride
+
+- We are not against fluoride. Fluoride has the strongest evidence against tooth decay. Several clinical trials of hydroxyapatite toothpastes (not Clockwork, and not always nanoXIM) found them as good as fluoride toothpaste at preventing new decay in the people studied, for example Paszynska et al., 2023 (194 adults, 18 months).
+
+- Hydroxyapatite toothpaste is a choice for people who prefer a fluoride-free paste. Anyone with active decay, many fillings, a dry mouth, braces, exposed roots, or a dentist's advice to use fluoride should follow their dentist.
+
+- Never say fluoride is toxic, harmful or unsafe, and never take a side in fluoride debates. If asked, say both have a place and the dentist knows the person's teeth best.
+
+## Sources
+
+- FLUIDINOVA nanoXIM·CarePaste technical data sheet, revision 15 May 2025; brochure; white papers on enamel remineralisation and dentine hypersensitivity (supplied to Clockwork by FLUIDINOVA).
+
+- FLUIDINOVA research library: https://www.fluidinova.com/library-research/nanoxim-carepaste
+
+- Amaechi et al. 2025: https://pubmed.ncbi.nlm.nih.gov/40744295/
+
+- Coelho et al. 2019: https://www.nature.com/articles/s41598-019-47491-z
+
+- Ramis et al. 2018: https://www.mdpi.com/2079-9284/5/3/53
+
+- Kavasi et al. 2021: https://www.mdpi.com/2079-4991/11/5/1152
+
+- SCCS mandate: https://health.ec.europa.eu/system/files/2023-11/sccs2022_q_019_0.pdf
+
+- RIVM, 15 Sep 2025: https://www.rivm.nl/en/weblog/new-safety-data-confirms-hydroxyapatite-in-nanoform-is-safe-for-oral-care-products
