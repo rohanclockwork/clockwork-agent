@@ -4,6 +4,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { build, knowledge, startRefresh } from './knowledge.js';
 import { TOOLS, run } from './tools.js';
 import { check, FALLBACK } from './guard.js';
+import { redact } from './privacy.js';
 
 const PORT = process.env.PORT || 8080;
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://www.clockworkrituals.com,https://clockworkrituals.com,https://clockworkrituals.myshopify.com').split(',');
@@ -110,6 +111,9 @@ app.post('/chat', async (req, res) => {
       if (!verdict.ok) { reply = FALLBACK; ctx.cards = []; }
     }
     console.log(JSON.stringify({ evt: 'chat', model, ms: Date.now() - t0, guarded, problems: guarded === 'pass' ? undefined : verdict.problems.map(p => p.why), turns: messages.length, cards: ctx.cards.length, actions: ctx.actions.map(a => a.type), spend_today: +spend.usd.toFixed(3) }));
+    // 18 Dec: what shoppers ask, with personal details stripped (see privacy.js). No IP, device or visitor ID.
+    const pg = req.body?.page || {};
+    console.log(JSON.stringify({ evt: 'question', q: redact(messages.at(-1).content), turn: Math.ceil(messages.length / 2), page: [pg.type, pg.handle].filter(Boolean).map(s => String(s).slice(0, 80)).join(':') || undefined, model: model === DEEP ? 'deep' : 'fast', guarded, products: ctx.cards.map(c => c.title).slice(0, 4), actions: ctx.actions.map(a => a.type), a: redact(reply, 300) }));
     res.json({ reply: reply || "Sorry, I couldn't answer that. Would you like to ask the team on WhatsApp?", cards: ctx.cards, actions: ctx.actions, model: model === DEEP ? 'deep' : 'fast' });
   } catch (e) {
     console.error(JSON.stringify({ evt: 'chat_error', status: e.status, message: String(e.message).slice(0, 200) }));
