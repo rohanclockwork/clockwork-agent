@@ -42,7 +42,8 @@ function addCost(model, u) {
 }
 const overBudget = () => spend.day === new Date().toISOString().slice(0, 10) && spend.usd >= DAILY_BUDGET;
 
-const DEEP_RE = /\b(safe|safety|fluoride|science|stud(y|ies)|evidence|research|nano|nhap|n-?ha|hydroxy\w*|toddler|baby|infant|pregnan|sensitiv|enamel|compare|versus|vs\.?|better than|fang|perfora|bentodent|salt|dente91|aclaim|himalaya|sccs|toxic)\b/i;
+// 19 Dec: science questions now go to the fast model (signature answers in facts.md); the deep model is kept for safety, health and comparisons.
+const DEEP_RE = /\b(safe|safety|side[- ]?effects?|toddler|baby|infant|pregnan\w*|breastfeed\w*|allerg\w*|compare|comparison|versus|vs\.?|better than|fang|perfora|bentodent|salt|dente91|aclaim|himalaya|toxic|cancer|swallow\w*)\b/i;
 
 function cleanHistory(msgs) {
   if (!Array.isArray(msgs)) return null;

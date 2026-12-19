@@ -20,7 +20,9 @@ const RULES = [
 // These apply even inside an allowed sentence (a trial description must still never put a percentage next to hydroxyapatite).
 const HARD = new Set(['percentage next to hydroxyapatite', 'HydroXy with a percentage', 'FLUIDINOVA must be in capitals']);
 // Allowed contexts that would otherwise trip a rule.
-const ALLOW = [/\b(cannot|can't|can not|doesn't|does not|won't|will not|never|no)\b[^.]{0,40}\b(rebuil|regrow|repair|restor|heal|cure|revers)/i, /helps remineralise/i, /not (a )?(cure|treatment)/i, /we (don't|do not|won't|will not|never) (say|claim|call)/i, /isn't clinically proven|not clinically proven|no completed clinical trial/i, /\b(trial|Paszynska)\b[^.]*\b(non-inferior|as good as|fluoride toothpaste)/i];
+const ALLOW = [/\b(cannot|can't|can not|doesn't|does not|won't|will not|never|no)\b[^.]{0,40}\b(rebuil|regrow|repair|restor|heal|cure|revers)/i, /helps remineralise/i, /not (a )?(cure|treatment)/i, /we (don't|do not|won't|will not|never) (say|claim|call)/i, /isn't clinically proven|not clinically proven|no completed clinical trial/i, /\b(trial|Paszynska)\b[^.]*\b(non-inferior|as good as|fluoride toothpaste)/i,
+  // 19 Dec: sentences about fluoride itself ("fluoride has the strongest evidence against decay") are not claims about Clockwork.
+  /^(?!.*\b(Clockwork|Daily|Enamel Reserve|Super Sensitive|Gum Care|Kids|our|we|this toothpaste|this paste)\b).*\bfluoride\b/i];
 
 export function check(text) {
   const problems = [];
