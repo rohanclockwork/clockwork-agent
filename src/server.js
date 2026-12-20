@@ -74,7 +74,10 @@ async function converse(model, system, messages, ctx) {
     addCost(model, r.usage || {});
     const part = r.content.filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
     if (r.stop_reason !== 'tool_use') {
-      let text = [...said, part].filter(Boolean).join('\n\n').trim();
+      // 20 Dec: if the final text repeats what was said before the tool call, keep only the final text.
+      const key = t => t.replace(/\s+/g, ' ').slice(0, 60).toLowerCase();
+      const kept = part ? said.filter(x => key(x) !== key(part) && !part.includes(x.slice(0, 80))) : said;
+      let text = [...kept, part].filter(Boolean).join('\n\n').trim();
       // Never show a half sentence: if the reply ran out of room, cut back to the last full paragraph or sentence.
       if (r.stop_reason === 'max_tokens') { const para = text.lastIndexOf('\n\n'); const sent = Math.max(text.lastIndexOf('. '), text.lastIndexOf('.\n')); text = para > text.length * 0.6 ? text.slice(0, para) : sent > 0 ? text.slice(0, sent + 1) : text; }
       return text;
@@ -95,10 +98,17 @@ app.get('/health', (req, res) => res.json({ ok: true, knowledge_words: knowledge
 
 // 20 Dec: if the model named products but forgot the cards, show them anyway (benefit answer -> buy in one step).
 const NAMED = [[/\bEnamel Reserve\b/i, 67823587492031], [/\bSuper Sensitive\b/i, 67823587426495], [/\bGum Care\b/i, 67823587459263], [/\bDaily\b/, 68139516854463], [/\bCinnamon\b/i, 68139517542591], [/\bSpearmint\b/i, 68139517509823]];
-async function autoCards(reply, ctx) {
-  if (ctx.cards.length || !reply) return;
+const BUYQ = /\b(hydroxyapatite|nhap|nano|enamel|toothpaste|paste|remineral\w*|fluoride|nanoxim|carepaste|teeth|tooth|cavit\w*|sensitiv\w*|gum)\b/i;
+async function autoCards(reply, ctx, question) {
+  if (ctx.cards.length || !reply) return reply;
   const items = NAMED.filter(([re]) => re.test(reply)).slice(0, 2).map(([, id]) => ({ variant_id: id }));
-  if (items.length) await run('show_products', { items }, ctx).catch(() => {});
+  if (items.length) { await run('show_products', { items }, ctx).catch(() => {}); return reply; }
+  // A product or science answer that ends without a next step: add the two hero pastes and one easy question.
+  if (/\?\s*$/.test(reply) || !BUYQ.test(question || '')) return reply;
+  await run('show_products', { items: [{ variant_id: 68139516854463 }, { variant_id: 67823587492031 }] }, ctx).catch(() => {});
+  const [d, e] = [ctx.cards.find(c => c.variant_id === 68139516854463), ctx.cards.find(c => c.variant_id === 67823587492031)];
+  if (!d || !e) return reply;
+  return `${reply}\n\nTo try it: Daily (₹${d.price}) is our everyday paste for the whole family, and Enamel Reserve (₹${e.price}) is our strongest, for teeth that feel thin or sensitive. Free delivery, cash on delivery, ships early January. Is it just for you, or for the whole family?`;
 }
 
 app.post('/chat', async (req, res) => {
@@ -123,7 +133,7 @@ app.post('/chat', async (req, res) => {
       guarded = verdict.ok ? 'rewritten' : 'blocked';
       if (!verdict.ok) { reply = FALLBACK; ctx.cards = []; }
     }
-    if (guarded !== 'blocked') await autoCards(reply, ctx);
+    if (guarded !== 'blocked') reply = await autoCards(reply, ctx, messages.at(-1).content);
     console.log(JSON.stringify({ evt: 'chat', model, ms: Date.now() - t0, guarded, problems: guarded === 'pass' ? undefined : verdict.problems.map(p => p.why), turns: messages.length, cards: ctx.cards.length, actions: ctx.actions.map(a => a.type), spend_today: +spend.usd.toFixed(3) }));
     // 18 Dec: what shoppers ask, with personal details stripped (see privacy.js). No IP, device or visitor ID.
     const pg = req.body?.page || {};
