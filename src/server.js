@@ -104,7 +104,7 @@ async function autoCards(reply, ctx, question) {
   const items = NAMED.filter(([re]) => re.test(reply)).slice(0, 2).map(([, id]) => ({ variant_id: id }));
   if (items.length) { await run('show_products', { items }, ctx).catch(() => {}); return reply; }
   // A product or science answer that ends without a next step: add the two hero pastes and one easy question.
-  if (/\?\s*$/.test(reply) || !BUYQ.test(question || '')) return reply;
+  if (/\?\s*$/.test(reply) || !(BUYQ.test(question || '') || /\b(enamel|remineralis\w*|nanoXIM)\b/i.test(reply))) return reply;
   await run('show_products', { items: [{ variant_id: 68139516854463 }, { variant_id: 67823587492031 }] }, ctx).catch(() => {});
   const [d, e] = [ctx.cards.find(c => c.variant_id === 68139516854463), ctx.cards.find(c => c.variant_id === 67823587492031)];
   if (!d || !e) return reply;
