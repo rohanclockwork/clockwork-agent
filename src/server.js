@@ -93,6 +93,14 @@ async function converse(model, system, messages, ctx) {
 
 app.get('/health', (req, res) => res.json({ ok: true, knowledge_words: knowledge().pack.split(/\s+/).length, products: knowledge().catalogue.length, spend_today_usd: +spend.usd.toFixed(3) }));
 
+// 20 Dec: if the model named products but forgot the cards, show them anyway (benefit answer -> buy in one step).
+const NAMED = [[/\bEnamel Reserve\b/i, 67823587492031], [/\bSuper Sensitive\b/i, 67823587426495], [/\bGum Care\b/i, 67823587459263], [/\bDaily\b/, 68139516854463], [/\bCinnamon\b/i, 68139517542591], [/\bSpearmint\b/i, 68139517509823]];
+async function autoCards(reply, ctx) {
+  if (ctx.cards.length || !reply) return;
+  const items = NAMED.filter(([re]) => re.test(reply)).slice(0, 2).map(([, id]) => ({ variant_id: id }));
+  if (items.length) await run('show_products', { items }, ctx).catch(() => {});
+}
+
 app.post('/chat', async (req, res) => {
   const o = req.headers.origin; if (!o || !ORIGINS.includes(o)) return res.status(403).json({ error: 'origin' });
   if (limited(req.ip)) return res.status(429).json({ reply: "You've sent a lot of messages in a short time. Please try again in a little while." });
@@ -115,6 +123,7 @@ app.post('/chat', async (req, res) => {
       guarded = verdict.ok ? 'rewritten' : 'blocked';
       if (!verdict.ok) { reply = FALLBACK; ctx.cards = []; }
     }
+    if (guarded !== 'blocked') await autoCards(reply, ctx);
     console.log(JSON.stringify({ evt: 'chat', model, ms: Date.now() - t0, guarded, problems: guarded === 'pass' ? undefined : verdict.problems.map(p => p.why), turns: messages.length, cards: ctx.cards.length, actions: ctx.actions.map(a => a.type), spend_today: +spend.usd.toFixed(3) }));
     // 18 Dec: what shoppers ask, with personal details stripped (see privacy.js). No IP, device or visitor ID.
     const pg = req.body?.page || {};
