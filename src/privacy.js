@@ -9,7 +9,7 @@ const RULES = [
   [/(\+?\d[\d\s().-]{8,}\d)/g, '[number]'],
   // order numbers: #1043, order 1043, order no. 1043
   [/#\s?\d{3,}/g, '[order]'],
-  [/\b(order|awb|tracking|invoice)\s*(no\.?|number|id|#)?\s*[:\-]?\s*[A-Z0-9-]{4,}/gi, '$1 [order]'],
+  [/\b(order|awb|tracking|invoice)\s*(no\.?|number|id|#)?\s*[:\-]?\s*(?=[A-Z-]*\d)[A-Z0-9-]{4,}/gi, '$1 [order]'],  // 22 Dec: needs a digit, so 'order hasn't' is left alone
   // Indian pincodes and any other run of 5+ digits
   [/\b\d{5,}\b/g, '[number]'],
   // "my name is Priya", "I am Rahul Sharma", "this is Neha"

@@ -2,10 +2,12 @@
 // in the shopper's browser, and only after the shopper taps Add.
 import { knowledge } from './knowledge.js';
 
-const DAILY = 'peppermint-toothpaste-with-nhap';
+const DAILY = 'clockwork-daily-toothpaste';  // 22 Dec: the old handle 404s, so bags had no Daily
 const KIDS = { 'strawberry-watermelon': 'natural-kids-toothpaste-strawberry-watermelon', 'orange-vanilla': 'natural-kids-toothpaste-orange-vanilla' };
 const NAMES = { 'peppermint-toothpaste-with-nhap': 'Clockwork Daily Toothpaste, Peppermint', 'natural-kids-toothpaste-strawberry-watermelon': 'Clockwork Kids, Strawberry & Watermelon', 'natural-kids-toothpaste-orange-vanilla': 'Clockwork Kids, Orange & Vanilla', 'the-sunrise-ritual-peppermint-100g-orange-vanilla-80g': 'The Sunrise Ritual (Daily + Kids Orange & Vanilla)', 'the-first-brush-ritual-peppermint-100g-strawberry-watermelon-80g': 'The First Brush Ritual (Daily + Kids Strawberry & Watermelon)' };
+Object.assign(NAMES, { 'clockwork-daily-toothpaste': 'Clockwork Daily', 'enamel-reserve-toothpaste': 'Clockwork Enamel Reserve', 'super-sensitive-toothpaste': 'Clockwork Super Sensitive', 'gum-care-toothpaste': 'Clockwork Gum Care', 'mineral-mouthwash-peppermint': 'Mineral Mouthwash, Peppermint', 'mineral-mouthwash-cinnamon-mint': 'Mineral Mouthwash, Cinnamon Mint', 'oil-pulling-natural-coconut-mint': 'Oil Pulling, Coconut Mint' });  // 22 Dec: short names for chat cards
 const nameOf = p => NAMES[p.handle] || p.title;
+const packOf = t => (!t || t === 'Default Title') ? '' : t.replace(/\s*\|\s*\d+\s*g( Each)?/i, '').replace(/\s*\/\s*/g, ' · ').replace(/\b(\d+) Tubes?\b/i, (m, n) => n === '1' ? '1 tube' : n + ' tubes');
 const SETS = { 'orange-vanilla': 'the-sunrise-ritual-peppermint-100g-orange-vanilla-80g', 'strawberry-watermelon': 'the-first-brush-ritual-peppermint-100g-strawberry-watermelon-80g' };
 
 export const TOOLS = [
@@ -65,7 +67,7 @@ const firstAvail = h => (prod(h)?.variants || []).find(v => v.available);
 // Cheapest way to cover A adult tubes and K kids tubes with Daily packs, Kids singles and Daily+Kids sets.
 function cheapest(A, K, flav) {
   const opts = [];
-  for (const v of prod(DAILY)?.variants || []) if (v.available) opts.push({ a: tubesOf(v.title), k: 0, price: v.price, mrp: v.mrp, id: v.id });
+  for (const v of prod(DAILY)?.variants || []) if (v.available && /^Peppermint/i.test(v.title)) opts.push({ a: tubesOf(v.title), k: 0, price: v.price, mrp: v.mrp, id: v.id });
   const kidH = flav === 'either' || !flav ? Object.values(KIDS) : [KIDS[flav]];
   for (const h of kidH) { const v = firstAvail(h); if (v) opts.push({ a: 0, k: 1, price: v.price, mrp: v.mrp, id: v.id }); }
   const setH = flav === 'either' || !flav ? Object.values(SETS) : [SETS[flav]];
@@ -100,7 +102,7 @@ export async function run(name, input, ctx) {
     if (!r) return { error: 'No combination available right now.' };
     const lines = new Map();
     for (const o of r.picks) { const l = lines.get(o.id) || { variant_id: o.id, quantity: 0 }; l.quantity++; lines.set(o.id, l); }
-    const items = [...lines.values()].map(l => { const f = variant(l.variant_id); return { ...l, product: nameOf(f.p), pack: f.v.title, price_inr: f.v.price * l.quantity, mrp_inr: f.v.mrp * l.quantity }; });
+    const items = [...lines.values()].map(l => { const f = variant(l.variant_id); return { ...l, product: nameOf(f.p), pack: packOf(f.v.title), price_inr: f.v.price * l.quantity, mrp_inr: f.v.mrp * l.quantity }; });
     const total = items.reduce((s, i) => s + i.price_inr, 0), mrp = items.reduce((s, i) => s + i.mrp_inr, 0);
     return { adult_tubes: A, kids_tubes: K, months, items, total_inr: total, mrp_inr: mrp, saving_vs_mrp_inr: mrp - total, delivery: 'free' };
   }
@@ -108,7 +110,7 @@ export async function run(name, input, ctx) {
     const cards = [];
     for (const it of input.items || []) {
       const f = variant(it.variant_id); if (!f) continue;
-      cards.push({ variant_id: f.v.id, quantity: it.quantity || 1, title: nameOf(f.p), pack: f.v.title === 'Default Title' ? '' : f.v.title, price: f.v.price, mrp: f.v.mrp, image: f.p.image, url: f.p.url, available: f.v.available, note: it.note || '' });
+      cards.push({ variant_id: f.v.id, quantity: it.quantity || 1, title: nameOf(f.p), pack: packOf(f.v.title), price: f.v.price, mrp: f.v.mrp, image: f.p.image, url: f.p.url, available: f.v.available, note: it.note || '' });
     }
     ctx.cards.push(...cards);
     return { shown: cards.map(c => `${c.title} ${c.pack}`.trim()), note: 'Cards shown with an Add button. The shopper adds them.' };
