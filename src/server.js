@@ -66,6 +66,20 @@ function systemFor(page, memory) {
 }
 
 // 25 Dec: the chat panel reads a block as a list only when it stands alone, so put a blank line around every list.
+// The chat panel cannot draw tables: turn each row into a list line. Sentences about our own cards or tools are removed.
+export function untable(t) {
+  const L = String(t || '').split('\n'), out = []; let head = null;
+  const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+  for (let i = 0; i < L.length; i++) {
+    const row = /^\s*\|.*\|\s*$/.test(L[i]);
+    if (row && /^\s*\|[\s:|-]+\|\s*$/.test(L[i + 1] || '')) { head = cells(L[i]); i++; continue; }
+    if (row && head) { const c = cells(L[i]); out.push(`- **${c[0].replace(/\*\*/g, '')}**: ` + c.slice(1).map((v, k) => (v ? `${head[k + 1] || ''} ${v}`.trim() : '')).filter(Boolean).join('; ')); continue; }
+    if (!row) head = null; out.push(L[i]);
+  }
+  return out.join('\n');
+}
+const META = /\b(I've|I have|I'll) (put|added|shown|placed|included|show|add|put up)\b[^.!?]*\b(cards?|below|chat)\b|\b(the|my|our) tool (works|gives|suggests|returned|says|uses|picks|only|doesn't|can't)\b|\bcards? (is|are|for [^.!?]*) (shown )?below\b/i;
+export const noMeta = t => String(t || '').split('\n').map(l => l.split(/(?<=[.!?])\s+/).filter(x => !META.test(x)).join(' ')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 const isItem = l => /^\s*([-*]|\d+\.)\s/.test(l);
 export function tidyLists(t) {
   const out = []; for (const l of String(t || '').split('\n')) { const prev = out.at(-1); if (prev !== undefined && prev.trim() && l.trim() && isItem(prev) !== isItem(l) && !/^\s{2,}/.test(l)) out.push(''); out.push(l); }
@@ -97,10 +111,12 @@ async function converse(model, system, messages, ctx) {
       // 20 Dec: if the final text repeats what was said before the tool call, keep only the final text.
       const key = t => t.replace(/\s+/g, ' ').slice(0, 60).toLowerCase();
       const kept = part ? said.filter(x => key(x) !== key(part) && !part.includes(x.slice(0, 80))) : said;
+      // A full answer already given before the cards does not need a short second ending.
+      const before = kept.join('\n\n'); if (before.length >= 200 && /[.!?]$/.test(before) && part.length < before.length * 0.4) return noMeta(before);
       let text = [...kept, kept.length ? dropRepeats(kept.join('\n\n'), part) : part].filter(Boolean).join('\n\n').trim();
       // Never show a half sentence: anything that did not end on its own is treated as unfinished and asked for again.
       if (r.stop_reason === 'max_tokens') return '';
-      return text;
+      return noMeta(text);
     }
     if (part) said.push(part);
     msgs.push({ role: 'assistant', content: r.content });
@@ -121,19 +137,30 @@ const NAMED = [[/\bOil[- ]?Pulling\b/i, 67829013643455], [/\bMouthwash\b(?![^.]{
 // 24 Dec: a reply that is empty or stops at a colon is unfinished; ask for the whole answer once more.
 const unfinished = t => !t || !t.trim() || /[:,;]\**\s*$/.test(t.trim());
 const BUYQ = /\b(hydroxyapatite|nhap|nano|enamel|toothpaste|paste|remineral\w*|fluoride|nanoxim|carepaste|teeth|tooth|cavit\w*|sensitiv\w*|gum)\b/i;
-async function autoCards(reply, ctx, question) {
+async function autoCards(reply, ctx, question, handle = '') {
+  const KID = /orange|vanilla/i.test(question || '') || (/orange-vanilla/.test(handle) && !/strawberry|watermelon/i.test(question || '')) ? 45143289495743 : 45143289528511;
+  const MOUTH = /cinnamon/i.test(question || '') || (/mouthwash-cinnamon/.test(handle) && !/peppermint/i.test(question || '')) ? 67829013708991 : 67829013676223;
   if (!reply || ctx.actions.some(a => a.type === 'handoff')) return reply;
   // 25 Dec: one card for each product the shopper asked about (up to 4); otherwise the first two the reply names.
-  const ASKED = [[/\boil\b/i, 67829013643455], [/\b(mouth ?wash|rinse)\b/i, 67829013676223], [/\b(kids?|child(ren)?)\b/i, 45143289528511], [/\benamel re[sv]\w*/i, 67823587492031], [/\bsensitive\b/i, 67823587426495], [/\bgum ?care\b/i, 67823587459263], [/\bcinnamon\b(?![^?.]*mouth)/i, 68139517542591], [/\bspearmint\b/i, 68139517509823], [/\bdaily\b|\bpeppermint\b(?![^?.]*mouth)/i, 68139516854463]];
+  const ASKED = [[/\boil\b/i, 67829013643455], [/\b(mouth ?wash|rinse)\b/i, MOUTH], [/\b(kids?|child(ren)?)\b/i, KID], [/\benamel re[sv]\w*/i, 67823587492031], [/\bsensitive\b/i, 67823587426495], [/\bgum ?care\b/i, 67823587459263], [/^(?!.*mouth).*\bcinnamon\b/i, 68139517542591], [/\bspearmint\b/i, 68139517509823], [/\bdaily\b|^(?!.*mouth).*\bpeppermint\b/i, 68139516854463]];
   const FLAVOURS = new Set([68139517542591, 68139517509823]);
   const asked = ASKED.filter(([re]) => re.test(question || '')).map(([, id]) => id);
   if (ctx.cards.length) {
-    // The model showed some cards itself: add any other product the shopper asked about by name.
-    if (asked.length > 1) { const had = [...ctx.cards]; await run('show_products', { items: asked.map(id => ({ variant_id: id })) }, ctx).catch(() => {}); ctx.cards = [...had, ...ctx.cards.slice(had.length).filter(c => !had.some(h => h.title.split(',')[0] === c.title.split(',')[0]))].slice(0, 4); }
+    // The model showed some cards itself: add any other product or flavour the shopper asked about by name, and put a named flavour first.
+    const had = [...ctx.cards], key = c => (FLAVOURS.has(c.variant_id) ? String(c.variant_id) : c.title.split(',')[0]);
+    if (asked.length) {
+      await run('show_products', { items: asked.map(id => ({ variant_id: id })) }, ctx).catch(() => {});
+      const extra = ctx.cards.slice(had.length).filter(c => !had.some(h => key(h) === key(c)));
+      ctx.cards = [...extra.filter(c => FLAVOURS.has(c.variant_id)), ...had, ...extra.filter(c => !FLAVOURS.has(c.variant_id))].slice(0, 4);
+    }
+    // On a Kids or Mouthwash flavour page, show the flavour the shopper is looking at (household bags keep the tool's pick).
+    if (!/\badults?\b/i.test(question || '')) for (const [a, b] of [[45143289528511, KID], [67829013676223, MOUTH]]) if (a !== b && ctx.cards.some(c => c.variant_id === a) && !ctx.cards.some(c => c.variant_id === b)) {
+      const n = ctx.cards.length; await run('show_products', { items: [{ variant_id: b }] }, ctx).catch(() => {}); const add = ctx.cards.splice(n)[0]; if (add) ctx.cards = ctx.cards.map(c => (c.variant_id === a ? { ...add, quantity: c.quantity } : c));
+    }
     return reply;
   }
 
-  const named = NAMED.map(([re, id]) => [id, reply.search(re)]).filter(([id, at]) => at >= 0 && !FLAVOURS.has(id)).sort((x, y) => x[1] - y[1]).map(([id]) => id);
+  const named = NAMED.map(([re, id]) => [id, reply.search(re)]).filter(([id, at]) => at >= 0 && !FLAVOURS.has(id)).sort((x, y) => x[1] - y[1]).map(([id]) => (id === 45143289528511 ? KID : id === 67829013676223 ? MOUTH : id));
   const items = (asked.length ? asked.slice(0, 4) : named.slice(0, 2)).map(id => ({ variant_id: id }));
   if (items.length) { await run('show_products', { items }, ctx).catch(() => {}); return reply; }
   // A product or science answer that ends without a next step: add the two hero pastes and one easy question.
@@ -171,13 +198,13 @@ app.post('/chat', async (req, res) => {
       guarded = verdict.ok ? 'rewritten' : 'blocked';
       if (!verdict.ok) { reply = FALLBACK; ctx.cards = []; }
     }
-    if (guarded !== 'blocked') reply = await autoCards(reply, ctx, messages.at(-1).content);
+    if (guarded !== 'blocked') reply = await autoCards(reply, ctx, messages.at(-1).content, String(req.body?.page?.handle || ''));
     console.log(JSON.stringify({ evt: 'chat', model, ms: Date.now() - t0, guarded, stops: ctx.stops, out: ctx.out, think: ctx.think, problems: guarded === 'pass' ? undefined : verdict.problems.map(p => p.why), turns: messages.length, cards: ctx.cards.length, actions: ctx.actions.map(a => a.type), spend_today: +spend.usd.toFixed(3) }));
     // 18 Dec: what shoppers ask, with personal details stripped (see privacy.js). No IP, device or visitor ID.
     const pg = req.body?.page || {};
     console.log(JSON.stringify({ evt: 'question', q: redact(messages.at(-1).content), turn: Math.ceil(messages.length / 2), page: [pg.type, pg.handle].filter(Boolean).map(s => String(s).slice(0, 80)).join(':') || undefined, model: model === DEEP ? 'deep' : 'fast', guarded, products: ctx.cards.map(c => c.title).slice(0, 4), actions: ctx.actions.map(a => a.type), a: redact(reply, 300) }));
     if (!reply && !ctx.actions.length) await run('handoff', { summary: 'The chat could not answer my question.' }, ctx).catch(() => {});
-    reply = tidyLists(reply);
+    reply = tidyLists(untable(reply));
     res.json({ reply: reply || "Sorry, I couldn't answer that. Would you like to ask the team on WhatsApp?", cards: ctx.cards, actions: ctx.actions, model: model === DEEP ? 'deep' : 'fast' });
   } catch (e) {
     console.error(JSON.stringify({ evt: 'chat_error', status: e.status, message: String(e.message).slice(0, 200) }));

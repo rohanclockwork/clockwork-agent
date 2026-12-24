@@ -22,9 +22,10 @@ export const TOOLS = [
     input_schema: {
       type: 'object',
       properties: {
-        adults: { type: 'integer', minimum: 0, maximum: 20, description: 'People aged 13 and over using Clockwork Daily.' },
+        adults: { type: 'integer', minimum: 0, maximum: 20, description: 'People aged 13 and over.' },
         kids: { type: 'integer', minimum: 0, maximum: 20, description: 'Children aged 2 to 12 using Clockwork Kids.' },
         months: { type: 'integer', minimum: 1, maximum: 12, description: 'How many months to stock for. Default 2.' },
+        adult_paste: { type: 'string', enum: ['daily', 'super-sensitive', 'gum-care', 'enamel-reserve'], description: 'The toothpaste the adults want. If the shopper is on, or asked about, Super Sensitive, Gum Care or Enamel Reserve, pass that one. Default daily.' },
         kids_flavour: { type: 'string', enum: ['strawberry-watermelon', 'orange-vanilla', 'either'] },
       },
       required: ['adults', 'kids'],
@@ -65,13 +66,15 @@ const prod = h => knowledge().catalogue.find(p => p.handle === h);
 const firstAvail = h => (prod(h)?.variants || []).find(v => v.available);
 
 // Cheapest way to cover A adult tubes and K kids tubes with Daily packs, Kids singles and Daily+Kids sets.
-function cheapest(A, K, flav) {
+const PASTES = { 'super-sensitive': 'super-sensitive-toothpaste', 'gum-care': 'gum-care-toothpaste', 'enamel-reserve': 'enamel-reserve-toothpaste' };
+function cheapest(A, K, flav, paste) {
+  const own = PASTES[paste];
   const opts = [];
-  for (const v of prod(DAILY)?.variants || []) if (v.available && /^Peppermint/i.test(v.title)) opts.push({ a: tubesOf(v.title), k: 0, price: v.price, mrp: v.mrp, id: v.id });
+  for (const v of prod(own || DAILY)?.variants || []) if (v.available && (own || /^Peppermint/i.test(v.title))) opts.push({ a: tubesOf(v.title), k: 0, price: v.price, mrp: v.mrp, id: v.id });
   const kidH = flav === 'either' || !flav ? Object.values(KIDS) : [KIDS[flav]];
   for (const h of kidH) { const v = firstAvail(h); if (v) opts.push({ a: 0, k: 1, price: v.price, mrp: v.mrp, id: v.id }); }
   const setH = flav === 'either' || !flav ? Object.values(SETS) : [SETS[flav]];
-  for (const h of setH) { const v = firstAvail(h); if (v) opts.push({ a: 1, k: 1, price: v.price, mrp: v.mrp, id: v.id }); }
+  if (!own) for (const h of setH) { const v = firstAvail(h); if (v) opts.push({ a: 1, k: 1, price: v.price, mrp: v.mrp, id: v.id }); }
   const key = (a, k) => a * 1000 + k, memo = new Map();
   const best = (a, k) => {
     if (a <= 0 && k <= 0) return { price: 0, picks: [] };
@@ -98,7 +101,7 @@ export async function run(name, input, ctx) {
   }
   if (name === 'recommend_bag') {
     const months = input.months || 2, A = Math.ceil(input.adults * months / 2), K = Math.ceil(input.kids * months / 2);
-    const r = cheapest(A, K, input.kids_flavour);
+    const r = cheapest(A, K, input.kids_flavour, input.adult_paste);
     if (!r) return { error: 'No combination available right now.' };
     const lines = new Map();
     for (const o of r.picks) { const l = lines.get(o.id) || { variant_id: o.id, quantity: 0 }; l.quantity++; lines.set(o.id, l); }
