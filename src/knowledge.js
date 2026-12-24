@@ -53,7 +53,7 @@ export async function build() {
       const p = await (await get(`${SHOP}/products/${h}.js`)).json();
       catalogue.push({
         handle: p.handle, title: p.title, url: `/products/${p.handle}`, image: p.featured_image ? (p.featured_image.startsWith('//') ? 'https:' + p.featured_image : p.featured_image) : null,
-        variants: p.variants.map(v => ({ id: v.id, title: v.title, price: v.price / 100, mrp: (v.compare_at_price || v.price) / 100, available: v.available })),
+        variants: p.variants.map(v => ({ id: v.id, title: v.title, price: v.price / 100, mrp: (v.compare_at_price || v.price) / 100, available: v.available, image: (v.featured_image?.src || v.featured_media?.preview_image?.src || '').replace(/^\/\//, 'https://') || null })),
       });
     } catch (e) { console.warn('product skipped', h, e.message); }
   }

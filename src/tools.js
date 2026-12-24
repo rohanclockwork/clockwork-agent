@@ -110,7 +110,7 @@ export async function run(name, input, ctx) {
     const cards = [];
     for (const it of input.items || []) {
       const f = variant(it.variant_id); if (!f || [...ctx.cards, ...cards].some(c => c.variant_id === f.v.id)) continue;  // 24 Dec: never the same card twice
-      cards.push({ variant_id: f.v.id, quantity: it.quantity || 1, title: nameOf(f.p), pack: packOf(f.v.title), price: f.v.price, mrp: f.v.mrp, image: f.p.image, url: f.p.url, available: f.v.available, note: it.note || '' });
+      cards.push({ variant_id: f.v.id, quantity: it.quantity || 1, title: nameOf(f.p), pack: packOf(f.v.title), price: f.v.price, mrp: f.v.mrp, image: f.v.image || f.p.image, url: f.p.url, available: f.v.available, note: it.note || '' });
     }
     ctx.cards.push(...cards);
     return { shown: cards.map(c => `${c.title} ${c.pack}`.trim()), note: 'Cards shown with an Add button. The shopper adds them.' };

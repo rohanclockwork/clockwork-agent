@@ -65,6 +65,12 @@ function systemFor(page, memory) {
   ];
 }
 
+// 25 Dec: the chat panel reads a block as a list only when it stands alone, so put a blank line around every list.
+const isItem = l => /^\s*([-*]|\d+\.)\s/.test(l);
+export function tidyLists(t) {
+  const out = []; for (const l of String(t || '').split('\n')) { const prev = out.at(-1); if (prev !== undefined && prev.trim() && l.trim() && isItem(prev) !== isItem(l) && !/^\s{2,}/.test(l)) out.push(''); out.push(l); }
+  return out.join('\n');
+}
 // 24 Dec: text written after a tool call often says the same thing again. Drop later sentences that mostly repeat an earlier one.
 const STOP = new Set('a an and are as at be but by can for from if in is it its of on or our so that the their then they this to us we with you your'.split(' '));
 const wordsOf = t => new Set(t.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w && !STOP.has(w)));
@@ -81,16 +87,19 @@ async function converse(model, system, messages, ctx) {
   // 19 Dec: keep the text written before a tool call too (the model often answers, then shows cards).
   const said = [];
   for (let i = 0; i < 6; i++) {
-    const r = await client.messages.create({ model, max_tokens: 1200, system, tools: TOOLS, messages: msgs });
-    addCost(model, r.usage || {});
+    // 25 Dec: these models think before they write, and thinking counts towards max_tokens. At 1200 replies were cut mid-word or came back empty.
+    const ask = max => client.messages.create({ model, max_tokens: max, output_config: { effort: model === DEEP ? 'medium' : 'low' }, system, tools: TOOLS, messages: msgs });
+    let r = await ask(6000); addCost(model, r.usage || {});
+    if (r.stop_reason === 'max_tokens') { r = await ask(16000); addCost(model, r.usage || {}); }
+    ctx.stops = [...(ctx.stops || []), r.stop_reason]; ctx.out = (ctx.out || 0) + (r.usage?.output_tokens || 0); ctx.think = (ctx.think || 0) + (r.usage?.output_tokens_details?.thinking_tokens || 0);
     const part = r.content.filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
     if (r.stop_reason !== 'tool_use') {
       // 20 Dec: if the final text repeats what was said before the tool call, keep only the final text.
       const key = t => t.replace(/\s+/g, ' ').slice(0, 60).toLowerCase();
       const kept = part ? said.filter(x => key(x) !== key(part) && !part.includes(x.slice(0, 80))) : said;
       let text = [...kept, kept.length ? dropRepeats(kept.join('\n\n'), part) : part].filter(Boolean).join('\n\n').trim();
-      // Never show a half sentence: if the reply ran out of room, cut back to the last full paragraph or sentence.
-      if (r.stop_reason === 'max_tokens') { const para = text.lastIndexOf('\n\n'); const sent = Math.max(text.lastIndexOf('. '), text.lastIndexOf('.\n')); text = para > text.length * 0.6 ? text.slice(0, para) : sent > 0 ? text.slice(0, sent + 1) : text; }
+      // Never show a half sentence: anything that did not end on its own is treated as unfinished and asked for again.
+      if (r.stop_reason === 'max_tokens') return '';
       return text;
     }
     if (part) said.push(part);
@@ -108,14 +117,24 @@ async function converse(model, system, messages, ctx) {
 app.get('/health', (req, res) => res.json({ ok: true, knowledge_words: knowledge().pack.split(/\s+/).length, products: knowledge().catalogue.length, spend_today_usd: +spend.usd.toFixed(3) }));
 
 // 20 Dec: if the model named products but forgot the cards, show them anyway (benefit answer -> buy in one step).
-const NAMED = [[/\bOil[- ]Pulling\b|\boil ingredients\b/i, 67829013643455], [/\bMouthwash\b(?![^.]{0,20}Cinnamon)/i, 67829013676223], [/\bMouthwash\b[^.]{0,20}Cinnamon/i, 67829013708991], [/\bKids\b/, 45143289528511], [/\bEnamel Reserve\b/i, 67823587492031], [/\bSuper Sensitive\b/i, 67823587426495], [/\bGum Care\b/i, 67823587459263], [/\bBold Cinnamon\b/i, 68139517542591], [/\bSpearmint\b(?! (leaf )?oil)/i, 68139517509823], [/\bDaily\b/, 68139516854463]];
+const NAMED = [[/\bOil[- ]?Pulling\b/i, 67829013643455], [/\bMouthwash\b(?![^.]{0,20}Cinnamon)/i, 67829013676223], [/\bMouthwash\b[^.]{0,20}Cinnamon/i, 67829013708991], [/\bKids\b/, 45143289528511], [/\bEnamel Reserve\b/i, 67823587492031], [/\bSuper Sensitive\b/i, 67823587426495], [/\bGum Care\b/i, 67823587459263], [/\bBold Cinnamon\b/i, 68139517542591], [/\bSpearmint\b(?! (leaf )?oil)/i, 68139517509823], [/\bDaily\b/, 68139516854463]];
 // 24 Dec: a reply that is empty or stops at a colon is unfinished; ask for the whole answer once more.
 const unfinished = t => !t || !t.trim() || /[:,;]\**\s*$/.test(t.trim());
 const BUYQ = /\b(hydroxyapatite|nhap|nano|enamel|toothpaste|paste|remineral\w*|fluoride|nanoxim|carepaste|teeth|tooth|cavit\w*|sensitiv\w*|gum)\b/i;
 async function autoCards(reply, ctx, question) {
-  if (ctx.cards.length || !reply || ctx.actions.some(a => a.type === 'handoff')) return reply;
-  // What the shopper asked about comes first, then the order the reply names them.
-  const items = NAMED.map(([re, id]) => [re, id, re.test(question || '') ? -1 : reply.search(re)]).filter(([re, , at]) => at >= 0 || re.test(question || '')).sort((a, b) => a[2] - b[2]).slice(0, 2).map(([, id]) => ({ variant_id: id }));
+  if (!reply || ctx.actions.some(a => a.type === 'handoff')) return reply;
+  // 25 Dec: one card for each product the shopper asked about (up to 4); otherwise the first two the reply names.
+  const ASKED = [[/\boil\b/i, 67829013643455], [/\b(mouth ?wash|rinse)\b/i, 67829013676223], [/\b(kids?|child(ren)?)\b/i, 45143289528511], [/\benamel re[sv]\w*/i, 67823587492031], [/\bsensitive\b/i, 67823587426495], [/\bgum ?care\b/i, 67823587459263], [/\bcinnamon\b(?![^?.]*mouth)/i, 68139517542591], [/\bspearmint\b/i, 68139517509823], [/\bdaily\b|\bpeppermint\b(?![^?.]*mouth)/i, 68139516854463]];
+  const FLAVOURS = new Set([68139517542591, 68139517509823]);
+  const asked = ASKED.filter(([re]) => re.test(question || '')).map(([, id]) => id);
+  if (ctx.cards.length) {
+    // The model showed some cards itself: add any other product the shopper asked about by name.
+    if (asked.length > 1) { const had = [...ctx.cards]; await run('show_products', { items: asked.map(id => ({ variant_id: id })) }, ctx).catch(() => {}); ctx.cards = [...had, ...ctx.cards.slice(had.length).filter(c => !had.some(h => h.title.split(',')[0] === c.title.split(',')[0]))].slice(0, 4); }
+    return reply;
+  }
+
+  const named = NAMED.map(([re, id]) => [id, reply.search(re)]).filter(([id, at]) => at >= 0 && !FLAVOURS.has(id)).sort((x, y) => x[1] - y[1]).map(([id]) => id);
+  const items = (asked.length ? asked.slice(0, 4) : named.slice(0, 2)).map(id => ({ variant_id: id }));
   if (items.length) { await run('show_products', { items }, ctx).catch(() => {}); return reply; }
   // A product or science answer that ends without a next step: add the two hero pastes and one easy question.
   if (/\?\s*$/.test(reply) || !(BUYQ.test(question || '') || /\b(enamel|remineralis\w*|nanoXIM)\b/i.test(reply))) return reply;
@@ -153,10 +172,12 @@ app.post('/chat', async (req, res) => {
       if (!verdict.ok) { reply = FALLBACK; ctx.cards = []; }
     }
     if (guarded !== 'blocked') reply = await autoCards(reply, ctx, messages.at(-1).content);
-    console.log(JSON.stringify({ evt: 'chat', model, ms: Date.now() - t0, guarded, problems: guarded === 'pass' ? undefined : verdict.problems.map(p => p.why), turns: messages.length, cards: ctx.cards.length, actions: ctx.actions.map(a => a.type), spend_today: +spend.usd.toFixed(3) }));
+    console.log(JSON.stringify({ evt: 'chat', model, ms: Date.now() - t0, guarded, stops: ctx.stops, out: ctx.out, think: ctx.think, problems: guarded === 'pass' ? undefined : verdict.problems.map(p => p.why), turns: messages.length, cards: ctx.cards.length, actions: ctx.actions.map(a => a.type), spend_today: +spend.usd.toFixed(3) }));
     // 18 Dec: what shoppers ask, with personal details stripped (see privacy.js). No IP, device or visitor ID.
     const pg = req.body?.page || {};
     console.log(JSON.stringify({ evt: 'question', q: redact(messages.at(-1).content), turn: Math.ceil(messages.length / 2), page: [pg.type, pg.handle].filter(Boolean).map(s => String(s).slice(0, 80)).join(':') || undefined, model: model === DEEP ? 'deep' : 'fast', guarded, products: ctx.cards.map(c => c.title).slice(0, 4), actions: ctx.actions.map(a => a.type), a: redact(reply, 300) }));
+    if (!reply && !ctx.actions.length) await run('handoff', { summary: 'The chat could not answer my question.' }, ctx).catch(() => {});
+    reply = tidyLists(reply);
     res.json({ reply: reply || "Sorry, I couldn't answer that. Would you like to ask the team on WhatsApp?", cards: ctx.cards, actions: ctx.actions, model: model === DEEP ? 'deep' : 'fast' });
   } catch (e) {
     console.error(JSON.stringify({ evt: 'chat_error', status: e.status, message: String(e.message).slice(0, 200) }));
