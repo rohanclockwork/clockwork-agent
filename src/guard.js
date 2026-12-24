@@ -16,7 +16,7 @@ const RULES = [
   [/\b(nano[- ]?hydroxyapatite|hydroxyapatite|nanoXIM(·Care(Paste|Powder))?)\b[^.!?]{0,60}\b\d+(\.\d+)?\s*(g|gm|grams?|mg)\s+(per|in|for)\s+(every\s+|each\s+)?100/i, 'amount of nanoXIM or hydroxyapatite in grams'],
   [/\b(half|twice|double|a quarter of|a third of)\b[^.!?]{0,40}\b(of|as|in|than)\b[^.!?]{0,20}\bDaily\b[^.!?]*\b(Mouthwash|Oil Pulling)\b|\b(Mouthwash|Oil Pulling)\b[^.!?]{0,60}\b(half|less than|a quarter of|a third of)\b[^.!?]{0,30}\bDaily\b/i, 'hints at an amount not printed on the pack'],
   [/\bI (also )?(said|mentioned|told you)\b[^.!?]{0,80}\b(below|above|shown?|card|wrong|earlier)\b|\bI hadn't shown\b|\bcards? (are|is) below\b/i, 'talks about its own cards or earlier replies'],
-  [/\b(don't|do not|doesn't|does not|isn't|not|no|never)\b[^.!?]{0,30}\b(print(ed)?|publish(ed)?|carry|state|list)\b[^.!?]{0,40}\b(numbers?|figures?|amounts?|percentages?)\b|\bno (number|figure|amount|percentage) (is )?(printed )?on the pack\b|\b(number|figure|amount|percentage)\b[^.!?]{0,20}\b(isn't|is not|not) (printed|published|on the pack)\b|\b(can't|cannot|can not|unable to) (give|share|provide|tell|quote)\b[^.!?]{0,60}\b(one here|figures?|numbers?|amounts?|percentages?|grams?|exact)\b/i, 'says we do not print a number: explain how it is made and offer WhatsApp or hello@ instead'],
+  [/\b(don't|do not|doesn't|does not|isn't|not|no|never)\b[^.!?]{0,30}\b(print(ed)?|publish(ed)?|carry|state|list)\b[^.!?]{0,40}\b(numbers?|figures?|amounts?|percentages?)\b|\bno (number|figure|amount|percentage) (is )?(printed )?on the pack\b|\b(number|figure|amount|percentage)\b[^.!?]{0,20}\b(isn't|is not|not) (printed|published|on the pack)\b|\b(can't|cannot|can not|unable to) (give|share|provide|tell|quote)\b[^.!?]{0,60}\b(one here|figures?|numbers?|amounts?|percentages?|grams?|exact)\b/i, 'says we do not print a number: explain how it is made and offer hello@ instead'],
   [/\bmaximum protection\b/i, 'maximum protection'],
   [/\b(fully|completely|100\s?%) effective\b/i, 'absolute effectiveness'],
   [/\b(Oil Pulling|oil|CarePowder)\b[^.!?]{0,80}\b(maximum|highest|most)\b[^.!?]{0,40}\b(FLUIDINOVA|level|allow\w*)\b/i, 'maximum claim on Oil Pulling (not in FLUIDINOVA documents)'],
@@ -25,12 +25,13 @@ const RULES = [
   [/\b(anti[- ]?cavity|cavity protection|prevents? (cavities|decay|tooth decay)|fights? cavities)\b/i, 'anti-cavity claim'],
   [/\b(relieves?|stops?|eliminates?|cures?) (sensitivity|tooth sensitivity|pain)\b/i, 'sensitivity relief claim'],
   [/\b(health(y|ier) gums?|gums? (feel |stay |look )?(health(y|ier))|gum health|(keep|keeps|keeping|help|helps|protects?|supports?|soothes?) (your |the )?gums?\b)/i, 'gum-health claim: say it is made with gums in mind'],
+  [/^(?!.*(₹\s?50|\bCOD\b|cash on delivery|\blink\b)).*\bWhatsApp\b/i, 'offers WhatsApp: our team answers by email only, hello@clockworkrituals.com'],
   [/\bless (sting|sensitiv\w*)\b/i, 'sensitivity relief claim'],
   [/\bwhiten(s|ing)? (your )?teeth\b/i, 'whitening claim'],
   [/\b(?!FLUIDINOVA\b)[Ff][Ll][Uu][Ii][Dd][Ii][Nn][Oo][Vv][Aa]\b/, 'FLUIDINOVA must be in capitals'],
 ];
 // These apply even inside an allowed sentence (a trial description must still never put a percentage next to hydroxyapatite).
-const HARD = new Set(['says we do not print a number: explain how it is made and offer WhatsApp or hello@ instead', 'maximum claim on Oil Pulling (not in FLUIDINOVA documents)', 'amount of nanoXIM or hydroxyapatite in grams', 'hints at an amount not printed on the pack', 'talks about its own cards or earlier replies', 'amount of nanoXIM not printed on that pack', 'percentage next to hydroxyapatite', 'HydroXy with a percentage', 'FLUIDINOVA must be in capitals']);
+const HARD = new Set(['says we do not print a number: explain how it is made and offer hello@ instead', 'maximum claim on Oil Pulling (not in FLUIDINOVA documents)', 'amount of nanoXIM or hydroxyapatite in grams', 'hints at an amount not printed on the pack', 'talks about its own cards or earlier replies', 'amount of nanoXIM not printed on that pack', 'percentage next to hydroxyapatite', 'HydroXy with a percentage', 'FLUIDINOVA must be in capitals']);
 // Allowed contexts that would otherwise trip a rule.
 const ALLOW = [/\b(cannot|can't|can not|doesn't|does not|won't|will not|never|no)\b[^.]{0,40}\b(rebuil|regrow|repair|restor|heal|cure|revers)/i, /helps remineralise/i, /not (a )?(cure|treatment)/i, /we (don't|do not|won't|will not|never) (say|claim|call)/i, /isn't clinically proven|not clinically proven|no completed clinical trial/i, /\b(trial|Paszynska)\b[^.]*\b(non-inferior|as good as|fluoride toothpaste)/i,
   // 19 Dec: sentences about fluoride itself ("fluoride has the strongest evidence against decay") are not claims about Clockwork.
@@ -62,4 +63,4 @@ export function check(text) {
   return { ok: problems.length === 0, problems };
 }
 
-export const FALLBACK = "I want to get that exactly right, so here is our guide that covers it with sources: /pages/guides. If you'd like, I can also put you in touch with the team on WhatsApp.";
+export const FALLBACK = "I want to get that exactly right, so here is our guide that covers it with sources: /pages/guides. You can also write to our team at hello@clockworkrituals.com.";

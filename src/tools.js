@@ -46,11 +46,6 @@ export const TOOLS = [
     input_schema: { type: 'object', properties: {} },
   },
   {
-    name: 'handoff',
-    description: 'Offer to continue with a person on WhatsApp. Use for order status, order problems, returns, refunds, complaints, medical questions, or when asked for a person.',
-    input_schema: { type: 'object', properties: { summary: { type: 'string', description: 'Two short lines summarising what the shopper needs, with no personal data.' } }, required: ['summary'] },
-  },
-  {
     name: 'remember',
     description: "Offer to remember a preference on this shopper's device for next time (who brushes, flavour, sensitivity). The shopper is asked first. Never store health conditions, medicines or names.",
     input_schema: { type: 'object', properties: { fact: { type: 'string', maxLength: 120 } }, required: ['fact'] },
@@ -125,12 +120,6 @@ export async function run(name, input, ctx) {
   if (name === 'get_bag') {
     const b = ctx.cart || { items: [] };
     return { items: (b.items || []).slice(0, 20).map(i => ({ title: i.title, pack: i.variant_title, quantity: i.quantity, price_inr: i.price })), total_inr: b.total };
-  }
-  if (name === 'handoff') {
-    const num = (process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '');
-    const text = `Hi Clockwork, I was chatting with Ask Clockwork.\n${(input.summary || '').slice(0, 300)}`;
-    ctx.actions.push({ type: 'handoff', url: num ? `https://wa.me/${num}?text=${encodeURIComponent(text)}` : null, summary: input.summary });
-    return { offered: true, note: 'A "Continue on WhatsApp" button is shown. The shopper sends it themselves.' };
   }
   if (name === 'remember') {
     const fact = String(input.fact || '').slice(0, 120);

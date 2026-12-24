@@ -14,7 +14,7 @@ const DAILY_BUDGET = +(process.env.DAILY_BUDGET_USD || 5);
 const PER_HOUR = +(process.env.MESSAGES_PER_HOUR || 30);
 // USD per million tokens: input, output, cache read, cache write (Anthropic list prices, Nov 2026).
 const PRICE = { [FAST]: [0.10, 0.50, 0.01, 0.125], [DEEP]: [2, 10, 0.10, 2.5] };
-const BUSY = "I'm having trouble right now. Leave your question with the team on WhatsApp and we'll reply there.";
+const BUSY = "I'm having trouble right now. Please write to hello@clockworkrituals.com and our team will help.";
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 const app = express();
@@ -43,7 +43,7 @@ function addCost(model, u) {
 const overBudget = () => spend.day === new Date().toISOString().slice(0, 10) && spend.usd >= DAILY_BUDGET;
 
 // 19 Dec: science questions now go to the fast model (signature answers in facts.md); the deep model is kept for safety, health and comparisons.
-const DEEP_RE = /\b(safe|safety|side[- ]?effects?|toddler|baby|infant|pregnan\w*|breastfeed\w*|allerg\w*|compare|comparison|versus|vs\.?|better than|fang|perfora|bentodent|salt|dente91|aclaim|himalaya|toxic|cancer|swallow\w*)\b/i;
+const DEEP_RE = /\b(safe|safety|side[- ]?effects?|toddler|baby|infant|pregnan\w*|breastfeed\w*|allerg\w*|better than|fang|perfora|bentodent|salt|dente91|aclaim|himalaya|toxic|cancer|swallow\w*)\b/i;
 
 function cleanHistory(msgs) {
   if (!Array.isArray(msgs)) return null;
@@ -96,13 +96,13 @@ export function dropRepeats(first, later) {
   }).join(' ')).filter(p => p.trim()).join('\n\n');
 }
 
-async function converse(model, system, messages, ctx, textOnly = false) {
+async function converse(model, system, messages, ctx, plain = false) {
   const msgs = messages.map(m => ({ ...m }));
   // 19 Dec: keep the text written before a tool call too (the model often answers, then shows cards).
   const said = [];
   for (let i = 0; i < 6; i++) {
     // 25 Dec: these models think before they write, and thinking counts towards max_tokens. At 1200 replies were cut mid-word or came back empty.
-    const ask = max => client.messages.create({ model, max_tokens: max, output_config: { effort: model === DEEP ? 'medium' : 'low' }, system, tools: TOOLS, ...(textOnly ? { tool_choice: { type: 'none' } } : {}), messages: msgs });
+    const ask = max => client.messages.create({ model, max_tokens: max, output_config: { effort: model === DEEP ? 'medium' : 'low' }, ...(plain ? { thinking: { type: 'disabled' } } : {}), system, tools: TOOLS, messages: msgs });
     let r = await ask(6000); addCost(model, r.usage || {});
     if (r.stop_reason === 'max_tokens') { r = await ask(16000); addCost(model, r.usage || {}); }
     ctx.stops = [...(ctx.stops || []), r.stop_reason]; ctx.out = (ctx.out || 0) + (r.usage?.output_tokens || 0); ctx.think = (ctx.think || 0) + (r.usage?.output_tokens_details?.thinking_tokens || 0);
@@ -143,7 +143,9 @@ const BUYQ = /\b(hydroxyapatite|nhap|nano|enamel|toothpaste|paste|remineral\w*|f
 async function autoCards(reply, ctx, question, handle = '') {
   const KID = /orange|vanilla/i.test(question || '') || (/orange-vanilla/.test(handle) && !/strawberry|watermelon/i.test(question || '')) ? 45143289495743 : 45143289528511;
   const MOUTH = /cinnamon/i.test(question || '') || (/mouthwash-cinnamon/.test(handle) && !/peppermint/i.test(question || '')) ? 67829013708991 : 67829013676223;
-  if (!reply || ctx.actions.some(a => a.type === 'handoff')) return reply;
+  if (!reply) return reply;
+  // Order, refund and delivery questions are service, not shopping: no product cards.
+  if (/\b(my|the|an?) (order|parcel|package|refund|return)\b|\brefund|\border (status|number|id)\b|\b(mera|meri) order\b|\b(damaged|leaking|wrong item|talk to (a |an )?(person|human|agent)|complaint)\b/i.test(question || '')) { ctx.cards = []; return reply; }
   // 25 Dec: one card for each product the shopper asked about (up to 4); otherwise the first two the reply names.
   const ASKED = [[/\boil\b/i, 67829013643455], [/\b(mouth ?wash|rinse)\b/i, MOUTH], [/\b(kids?|child(ren)?)\b/i, KID], [/\benamel re[sv]\w*/i, 67823587492031], [/\bsensitive\b/i, 67823587426495], [/\bgum ?care\b/i, 67823587459263], [/^(?!.*mouth).*\bcinnamon\b/i, 68139517542591], [/\bspearmint\b/i, 68139517509823], [/\bdaily\b|^(?!.*mouth).*\bpeppermint\b/i, 68139516854463]];
   const FLAVOURS = new Set([68139517542591, 68139517509823]);
@@ -178,7 +180,7 @@ app.post('/chat', async (req, res) => {
   const o = req.headers.origin; if (!o || !ORIGINS.includes(o)) return res.status(403).json({ error: 'origin' });
   if (limited(req.ip)) return res.status(429).json({ reply: "You've sent a lot of messages in a short time. Please try again in a little while." });
   const messages = cleanHistory(req.body?.messages); if (!messages) return res.status(400).json({ error: 'messages' });
-  if (overBudget() || !process.env.ANTHROPIC_API_KEY) return res.json({ reply: BUSY, cards: [], actions: [{ type: 'handoff', url: process.env.WHATSAPP_NUMBER ? `https://wa.me/${process.env.WHATSAPP_NUMBER.replace(/\D/g, '')}` : null }] });
+  if (overBudget() || !process.env.ANTHROPIC_API_KEY) return res.json({ reply: BUSY, cards: [], actions: [] });
 
   const model = DEEP_RE.test(messages.at(-1).content) ? DEEP : FAST;
   const ctx = { cart: req.body?.cart, cards: [], actions: [] };
@@ -188,12 +190,12 @@ app.post('/chat', async (req, res) => {
     let reply = await converse(model, system, messages, ctx);
     // A question about the whole range, or a comparison, can't be answered in a line or two.
     const broad = /\b(compare|comparison|difference|vs|versus|all (your |the )?(products?|toothpastes?|range)|every (sku|product)|in detail|everything about|full (list|range))\b/i.test(messages.at(-1).content);
-    if (unfinished(reply) || (broad && reply.length < 220 && !ctx.actions.length)) {
+    if (unfinished(reply) || (broad && reply.length < 220)) {
       ctx.retried = true; ctx.first = redact(reply || '', 200);
-      const again = await converse(model, system, [...messages, { role: 'assistant', content: reply?.trim() || '...' }, { role: 'user', content: '[Not from the shopper] That reply was empty or stopped before the end. Write the complete answer now, in one message, with any list in full. Do not mention this note.' }], ctx, true);
+      const again = await converse(model, system, [...messages, { role: 'assistant', content: reply?.trim() || '...' }, { role: 'user', content: '[Not from the shopper] That reply was empty or stopped before the end. Write the complete answer now, in one message, with any list in full. Do not mention this note.' }], ctx);
       reply = unfinished(again) || (broad && again.length < 220) ? '' : again;
-      // Last resort before "Sorry": the other model answers the shopper's own question afresh, in text only.
-      if (!reply) { const third = await converse(model === DEEP ? FAST : DEEP, system, messages, ctx, true); reply = unfinished(third) ? (unfinished(again) ? '' : again) : third; }
+      // Last resort before "Sorry": the fast model answers afresh with thinking off, so every word it writes is the answer.
+      if (!reply) { const third = await converse(FAST, system, messages, ctx, true); reply = unfinished(third) ? (unfinished(again) ? '' : again) : third; }
     }
     let verdict = check(reply + ' ' + ctx.cards.map(c => c.note).join(' '));
     let guarded = 'pass';
@@ -211,9 +213,8 @@ app.post('/chat', async (req, res) => {
     // 18 Dec: what shoppers ask, with personal details stripped (see privacy.js). No IP, device or visitor ID.
     const pg = req.body?.page || {};
     console.log(JSON.stringify({ evt: 'question', q: redact(messages.at(-1).content), turn: Math.ceil(messages.length / 2), page: [pg.type, pg.handle].filter(Boolean).map(s => String(s).slice(0, 80)).join(':') || undefined, model: model === DEEP ? 'deep' : 'fast', guarded, products: ctx.cards.map(c => c.title).slice(0, 4), actions: ctx.actions.map(a => a.type), a: redact(reply, 300) }));
-    if (!reply && !ctx.actions.length) await run('handoff', { summary: 'The chat could not answer my question.' }, ctx).catch(() => {});
     reply = tidyLists(untable(reply));
-    res.json({ reply: reply || "Sorry, I couldn't answer that. Would you like to ask the team on WhatsApp?", cards: ctx.cards, actions: ctx.actions, model: model === DEEP ? 'deep' : 'fast' });
+    res.json({ reply: reply || "Sorry, I couldn't answer that one. Please write to hello@clockworkrituals.com and our team will help.", cards: ctx.cards, actions: ctx.actions, model: model === DEEP ? 'deep' : 'fast' });
   } catch (e) {
     console.error(JSON.stringify({ evt: 'chat_error', status: e.status, message: String(e.message).slice(0, 200) }));
     res.json({ reply: BUSY, cards: [], actions: [] });
