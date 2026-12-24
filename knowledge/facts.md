@@ -64,7 +64,7 @@ Kept by the Clockwork team for Ask Clockwork, the website assistant. Updated 17 
 
 - In stock, normal dispatch: Clockwork Kids, Strawberry & Watermelon and Orange & Vanilla.
 
-- Limited drops (19 Dec): Drop 01 Bold Cinnamon Mint and Drop 02 Spearmint, both the Daily formula, 500 tubes each, ₹699, one tube at a time. Live count on /pages/drop-bold-cinnamon-mint and /pages/drop-spearmint. Say "500 tubes in each drop"; never state how many are left unless the catalogue shows it.
+- Limited drops (19 Dec): Drop 01 Bold Cinnamon Mint and Drop 02 Spearmint, both the Daily formula, 500 tubes each, ₹699, one tube at a time. Live count on /pages/drop-bold-cinnamon-mint and /pages/drop-spearmint. Say "500 tubes in each drop"; never state how many are left unless the catalogue shows it. Asked if one is available, check the catalogue and answer yes or no first.
 
 - Prices: Daily, Super Sensitive and Gum Care ₹699 a tube (2: ₹1,299 · 3: ₹1,849 · 4: ₹2,399). Enamel Reserve ₹949 (2: ₹1,749 · 3: ₹2,499 · 4: ₹3,249). Mineral Mouthwash 250 ml ₹799. Oil Pulling 250 ml ₹999. Kids 80 g ₹399. Always prefer the live catalogue figure if it differs.
 
