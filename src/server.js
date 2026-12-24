@@ -144,6 +144,7 @@ async function autoCards(reply, ctx, question, handle = '') {
   const KID = /orange|vanilla/i.test(question || '') || (/orange-vanilla/.test(handle) && !/strawberry|watermelon/i.test(question || '')) ? 45143289495743 : 45143289528511;
   const MOUTH = /cinnamon/i.test(question || '') || (/mouthwash-cinnamon/.test(handle) && !/peppermint/i.test(question || '')) ? 67829013708991 : 67829013676223;
   if (!reply) return reply;
+  if (/\b(pregnan\w*|breastfeed\w*|allerg\w*)\b/i.test(question || '')) { ctx.cards = []; return reply; }
   // Order, refund and delivery questions are service, not shopping: no product cards.
   if (/\b(my|the|an?) (order|parcel|package|refund|return)\b|\brefund|\border (status|number|id)\b|\b(mera|meri) order\b|\b(damaged|leaking|wrong item|talk to (a |an )?(person|human|agent)|complaint)\b/i.test(question || '')) { ctx.cards = []; return reply; }
   // 25 Dec: one card for each product the shopper asked about (up to 4); otherwise the first two the reply names.
@@ -197,14 +198,14 @@ app.post('/chat', async (req, res) => {
       // Last resort before "Sorry": the fast model answers afresh with thinking off, so every word it writes is the answer.
       if (!reply) { const third = await converse(FAST, system, messages, ctx, true); reply = unfinished(third) ? (unfinished(again) ? '' : again) : third; }
     }
-    let verdict = check(reply + ' ' + ctx.cards.map(c => c.note).join(' '));
+    let verdict = check(reply + ' ' + ctx.cards.map(c => c.note).join(' '), messages.filter(m => m.role === 'user').slice(-2).map(m => m.content).join(' '));
     let guarded = 'pass';
     if (!verdict.ok) {
       ctx.cards = [];
       const why = verdict.problems.map(p => `"${p.sentence}" (${p.why})`).join('; ');
       reply = await converse(model, system, [...messages, { role: 'assistant', content: reply || '...' }, { role: 'user', content: `[Claims check, not from the shopper] Your last reply broke the claims rules: ${why}. Rewrite the whole reply within the rules. Do not mention this check.` }], ctx);
       if (unfinished(reply)) reply = FALLBACK;
-      verdict = check(reply + ' ' + ctx.cards.map(c => c.note).join(' '));
+      verdict = check(reply + ' ' + ctx.cards.map(c => c.note).join(' '), messages.filter(m => m.role === 'user').slice(-2).map(m => m.content).join(' '));
       guarded = verdict.ok ? 'rewritten' : 'blocked';
       if (!verdict.ok) { reply = FALLBACK; ctx.cards = []; }
     }
