@@ -65,7 +65,6 @@ function systemFor(page, memory) {
   ];
 }
 
-// 25 Dec: the chat panel reads a block as a list only when it stands alone, so put a blank line around every list.
 // The chat panel cannot draw tables: turn each row into a list line. Sentences about our own cards or tools are removed.
 export function untable(t) {
   const L = String(t || '').split('\n'), out = []; let head = null;
@@ -80,6 +79,7 @@ export function untable(t) {
 }
 const META = /\b(I've|I have|I'll) (put|added|shown|placed|included|show|add|put up)\b[^.!?]*\b(cards?|below|chat)\b|\b(the|my|our) tool (works|gives|suggests|returned|says|uses|picks|only|doesn't|can't)\b|\bcards? (is|are|for [^.!?]*) (shown )?below\b/i;
 export const noMeta = t => String(t || '').split('\n').map(l => l.split(/(?<=[.!?])\s+/).filter(x => !META.test(x)).join(' ')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+// The chat panel reads a block as a list only when it stands alone, so put a blank line around every list.
 const isItem = l => /^\s*([-*]|\d+\.)\s/.test(l);
 export function tidyLists(t) {
   const out = []; for (const l of String(t || '').split('\n')) { const prev = out.at(-1); if (prev !== undefined && prev.trim() && l.trim() && isItem(prev) !== isItem(l) && !/^\s{2,}/.test(l)) out.push(''); out.push(l); }
@@ -135,7 +135,8 @@ app.get('/health', (req, res) => res.json({ ok: true, knowledge_words: knowledge
 // 20 Dec: if the model named products but forgot the cards, show them anyway (benefit answer -> buy in one step).
 const NAMED = [[/\bOil[- ]?Pulling\b/i, 67829013643455], [/\bMouthwash\b(?![^.]{0,20}Cinnamon)/i, 67829013676223], [/\bMouthwash\b[^.]{0,20}Cinnamon/i, 67829013708991], [/\bKids\b/, 45143289528511], [/\bEnamel Reserve\b/i, 67823587492031], [/\bSuper Sensitive\b/i, 67823587426495], [/\bGum Care\b/i, 67823587459263], [/\bBold Cinnamon\b/i, 68139517542591], [/\bSpearmint\b(?! (leaf )?oil)/i, 68139517509823], [/\bDaily\b/, 68139516854463]];
 // 24 Dec: a reply that is empty or stops at a colon is unfinished; ask for the whole answer once more.
-const unfinished = t => !t || !t.trim() || /[:,;]\**\s*$/.test(t.trim());
+// 25 Dec: a reply that only points at the cards ("Those are the four…") means the answer itself was never written.
+const unfinished = t => !t || !t.trim() || (t.length < 260 && /^(those|these|here) (are|is)\b/i.test(t.trim()) && !/\n\s*[-*]/.test(t)) || /[:,;]\**\s*$/.test(t.trim());
 const BUYQ = /\b(hydroxyapatite|nhap|nano|enamel|toothpaste|paste|remineral\w*|fluoride|nanoxim|carepaste|teeth|tooth|cavit\w*|sensitiv\w*|gum)\b/i;
 async function autoCards(reply, ctx, question, handle = '') {
   const KID = /orange|vanilla/i.test(question || '') || (/orange-vanilla/.test(handle) && !/strawberry|watermelon/i.test(question || '')) ? 45143289495743 : 45143289528511;

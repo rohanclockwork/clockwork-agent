@@ -36,7 +36,7 @@ export const TOOLS = [
     description: 'Show product cards with an Add button in the chat. The shopper adds them; never say you added anything.',
     input_schema: {
       type: 'object',
-      properties: { items: { type: 'array', maxItems: 4, items: { type: 'object', properties: { variant_id: { type: 'integer' }, quantity: { type: 'integer', minimum: 1, maximum: 60 }, note: { type: 'string', description: 'One short line on why, within the claims rules.' } }, required: ['variant_id'] } } },
+      properties: { items: { type: 'array', maxItems: 4, items: { type: 'object', properties: { variant_id: { type: 'integer' }, quantity: { type: 'integer', minimum: 1, maximum: 60 }, note: { type: 'string', description: 'At most eight words on why, within the claims rules. Never the answer itself: the answer goes in your message.' } }, required: ['variant_id'] } } },
       required: ['items'],
     },
   },
@@ -97,7 +97,7 @@ export async function run(name, input, ctx) {
   if (name === 'search_catalogue') {
     const q = (input.query || '').toLowerCase();
     return knowledge().catalogue.filter(p => !q || (nameOf(p) + ' ' + p.handle).toLowerCase().includes(q))
-      .map(p => ({ title: nameOf(p), url: p.url, variants: p.variants.map(v => ({ variant_id: v.id, pack: v.title, price_inr: v.price, mrp_inr: v.mrp, in_stock: v.available })) }));
+      .map(p => ({ title: nameOf(p), url: p.url, variants: p.variants.filter(v => v.available || !/spearmint|cinnamon/i.test(v.title) || tubesOf(v.title) === 1).map(v => ({ variant_id: v.id, pack: v.title, price_inr: v.price, mrp_inr: v.mrp, can_order_now: v.available })) }));
   }
   if (name === 'recommend_bag') {
     const months = input.months || 2, A = Math.ceil(input.adults * months / 2), K = Math.ceil(input.kids * months / 2);

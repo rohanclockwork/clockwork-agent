@@ -24,6 +24,8 @@ const RULES = [
   [/hydroxy™?\s*\d|\d+\s?%\s*hydroxy™/i, 'HydroXy with a percentage'],
   [/\b(anti[- ]?cavity|cavity protection|prevents? (cavities|decay|tooth decay)|fights? cavities)\b/i, 'anti-cavity claim'],
   [/\b(relieves?|stops?|eliminates?|cures?) (sensitivity|tooth sensitivity|pain)\b/i, 'sensitivity relief claim'],
+  [/\b(health(y|ier) gums?|gums? (feel |stay |look )?(health(y|ier))|gum health|(keep|keeps|keeping|help|helps|protects?|supports?|soothes?) (your |the )?gums?\b)/i, 'gum-health claim: say it is made with gums in mind'],
+  [/\bless (sting|sensitiv\w*)\b/i, 'sensitivity relief claim'],
   [/\bwhiten(s|ing)? (your )?teeth\b/i, 'whitening claim'],
   [/\b(?!FLUIDINOVA\b)[Ff][Ll][Uu][Ii][Dd][Ii][Nn][Oo][Vv][Aa]\b/, 'FLUIDINOVA must be in capitals'],
 ];
