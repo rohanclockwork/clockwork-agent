@@ -177,6 +177,18 @@ async function autoCards(reply, ctx, question, handle = '') {
   return `${reply}\n\nTo try it: Daily (₹${d.price}) is our everyday paste for the whole family, and Enamel Reserve (₹${e.price}) is our strongest, for teeth that feel thin or sensitive. Free delivery, cash on delivery, ships early January. Is it just for you, or for the whole family?`;
 }
 
+// 25 Dec: Helpful / Not helpful taps. Logged as a question line so the nightly job adds them to the Sheet; personal details are stripped, no IP or visitor ID.
+const rateHits = new Map();
+app.post('/rate', (req, res) => {
+  const o = req.headers.origin; if (!o || !ORIGINS.includes(o)) return res.status(403).json({ error: 'origin' });
+  const hour = Math.floor(Date.now() / 3600e3), k = `${hour}:${req.ip}`; if (rateHits.size > 5000) rateHits.clear();
+  const n = (rateHits.get(k) || 0) + 1; rateHits.set(k, n); if (n > 40) return res.status(429).json({ ok: false });
+  const b = req.body || {}; if (b.rate !== 'up' && b.rate !== 'down') return res.status(400).json({ error: 'rate' });
+  const str = (v, m) => redact(typeof v === 'string' ? v.slice(0, 1000) : '', m), pg = b.page || {};
+  console.log(JSON.stringify({ evt: 'question', rating: b.rate, q: `RATED ${b.rate === 'up' ? 'HELPFUL' : 'NOT HELPFUL'}: ${str(b.q, 300)}`, page: [pg.type, pg.handle].filter(Boolean).map(x => String(x).slice(0, 80)).join(':') || undefined, a: str(b.a, 300) }));
+  res.json({ ok: true });
+});
+
 app.post('/chat', async (req, res) => {
   const o = req.headers.origin; if (!o || !ORIGINS.includes(o)) return res.status(403).json({ error: 'origin' });
   if (limited(req.ip)) return res.status(429).json({ reply: "You've sent a lot of messages in a short time. Please try again in a little while." });
