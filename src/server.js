@@ -65,6 +65,17 @@ function systemFor(page, memory) {
   ];
 }
 
+// 24 Dec: text written after a tool call often says the same thing again. Drop later sentences that mostly repeat an earlier one.
+const STOP = new Set('a an and are as at be but by can for from if in is it its of on or our so that the their then they this to us we with you your'.split(' '));
+const wordsOf = t => new Set(t.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w && !STOP.has(w)));
+export function dropRepeats(first, later) {
+  const seen = first.split(/(?<=[.!?])\s+|\n+/).map(wordsOf).filter(w => w.size > 2);
+  return later.split(/\n{2,}/).map(par => /^\s*([-*]|\d+\.)\s/m.test(par) ? par : par.split(/(?<=[.!?])\s+/).filter(s => {
+    const w = wordsOf(s); if (w.size < 3) return true;
+    return !seen.some(e => [...w].filter(x => e.has(x)).length / Math.min(w.size, e.size) >= 0.6);
+  }).join(' ')).filter(p => p.trim()).join('\n\n');
+}
+
 async function converse(model, system, messages, ctx) {
   const msgs = messages.map(m => ({ ...m }));
   // 19 Dec: keep the text written before a tool call too (the model often answers, then shows cards).
@@ -77,7 +88,7 @@ async function converse(model, system, messages, ctx) {
       // 20 Dec: if the final text repeats what was said before the tool call, keep only the final text.
       const key = t => t.replace(/\s+/g, ' ').slice(0, 60).toLowerCase();
       const kept = part ? said.filter(x => key(x) !== key(part) && !part.includes(x.slice(0, 80))) : said;
-      let text = [...kept, part].filter(Boolean).join('\n\n').trim();
+      let text = [...kept, kept.length ? dropRepeats(kept.join('\n\n'), part) : part].filter(Boolean).join('\n\n').trim();
       // Never show a half sentence: if the reply ran out of room, cut back to the last full paragraph or sentence.
       if (r.stop_reason === 'max_tokens') { const para = text.lastIndexOf('\n\n'); const sent = Math.max(text.lastIndexOf('. '), text.lastIndexOf('.\n')); text = para > text.length * 0.6 ? text.slice(0, para) : sent > 0 ? text.slice(0, sent + 1) : text; }
       return text;
