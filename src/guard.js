@@ -26,6 +26,7 @@ const RULES = [
   [/\b(relieves?|stops?|eliminates?|cures?) (sensitivity|tooth sensitivity|pain)\b/i, 'sensitivity relief claim'],
   [/\b(health(y|ier) gums?|gums? (feel |stay |look )?(health(y|ier))|gum health|(keep|keeps|keeping|help|helps|protects?|supports?|soothes?) (your |the )?gums?\b)/i, 'gum-health claim: say it is made with gums in mind'],
   [/^(?!.*(₹\s?50|\bCOD\b|cash on delivery|\blink\b)).*\bWhatsApp\b/i, 'offers WhatsApp: our team answers by email only, hello@clockworkrituals.com'],
+  [/\b(not|isn't|is not|aren't|rather than|never)\b[^.!?]{0,40}\b(pure|\d+\s?%)[^.!?]{0,25}\b(hydroxyapatite|nHAp|mineral)\b|\bpure (nano[- ]?)?hydroxyapatite\b/i, 'says our percentage is not pure hydroxyapatite: explain instead that we chose a paste, and that it is measured as the paste'],
   [/\bless (sting|sensitiv\w*)\b/i, 'sensitivity relief claim'],
   [/\bwhiten(s|ing)? (your )?teeth\b/i, 'whitening claim'],
   [/\b(?!FLUIDINOVA\b)[Ff][Ll][Uu][Ii][Dd][Ii][Nn][Oo][Vv][Aa]\b/, 'FLUIDINOVA must be in capitals'],
@@ -41,6 +42,8 @@ const ALLOW = [/\b(cannot|can't|can not|doesn't|does not|won't|will not|never|no
 const NANO_PCT = /(\d+(?:\.\d+)?)\s?(?:%|per ?cent)\s*(?:of\s+)?(?:\*\*)?(?:the\s+)?nanoXIM|nanoXIM(?:·Care(?:Paste|Powder))?(?:\*\*)?\s*(?:\(|at|is|:|,)\s*(?:about\s+|around\s+)?(\d+(?:\.\d+)?)\s?(?:%|per ?cent)/gi;
 const PACK = [[/\b(Mouthwash|Oil Pulling|CarePowder)\b/i, []], [/\bKids\b/i, [5]], [/\bEnamel Reserve\b/i, [20]], [/\b(Super Sensitive|Gum Care|Daily)\b/i, [10]]];
 const STUDY = /\b(study|studies|trial|researchers?|lab|laboratory|tested|et al)\b/i;
+// 25 Dec: a published comparison may name another toothpaste's hydroxyapatite percentage, as long as the sentence says it is a study and says nothing of ours.
+const LAB_LINE = s => /\b(study|trial)\b/i.test(s) && !/\b(Clockwork|Daily|Enamel Reserve|Super Sensitive|Gum Care|Kids|our|we)\b/.test(s);
 function badFigure(sentence) {
   for (const m of sentence.matchAll(NANO_PCT)) {
     const n = +(m[1] || m[2]);
@@ -63,7 +66,7 @@ export function check(text, question = null) {
     if (badFigure(s)) problems.push({ why: 'amount of nanoXIM not printed on that pack', sentence: s.slice(0, 160) });
     if (question !== null && !ASKED_PROOF.test(question) && UNASKED.test(s)) problems.push({ why: 'volunteers that Clockwork has no completed trial or was not in a study, which the shopper did not ask. Leave it out and describe any study as being on the ingredient, nanoXIM, or on a hydroxyapatite toothpaste', sentence: s.slice(0, 160) });
     const allowed = ALLOW.some(a => a.test(s));
-    for (const [re, why] of RULES) if ((!allowed || HARD.has(why)) && re.test(s)) problems.push({ why, sentence: s.slice(0, 160) });
+    for (const [re, why] of RULES) if ((!allowed || HARD.has(why)) && !(why === 'percentage next to hydroxyapatite' && LAB_LINE(s)) && re.test(s)) problems.push({ why, sentence: s.slice(0, 160) });
   }
   return { ok: problems.length === 0, problems };
 }
