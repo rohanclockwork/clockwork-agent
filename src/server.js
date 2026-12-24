@@ -78,7 +78,7 @@ export function untable(t) {
   return out.join('\n');
 }
 const META = /\b(I've|I have|I'll) (put|added|shown|placed|included|show|add|put up)\b[^.!?]*\b(cards?|below|chat)\b|\b(the|my|our) tool (works|gives|suggests|returned|says|uses|picks|only|doesn't|can't)\b|\bcards? (is|are|for [^.!?]*) (shown )?below\b/i;
-export const noMeta = t => String(t || '').split('\n').map(l => l.split(/(?<=[.!?])\s+/).filter(x => !META.test(x)).join(' ')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+export const noMeta = t => String(t || '').replace(/^\s*(\[\s*[a-z]+_?[a-z]*\s*:.*\]|\[?(show_products|recommend_bag|search_catalogue)\b.*)\s*$/gm, '').split('\n').map(l => l.split(/(?<=[.!?])\s+/).filter(x => !META.test(x)).join(' ')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 // The chat panel reads a block as a list only when it stands alone, so put a blank line around every list.
 const isItem = l => /^\s*([-*]|\d+\.)\s/.test(l);
 export function tidyLists(t) {
@@ -96,13 +96,13 @@ export function dropRepeats(first, later) {
   }).join(' ')).filter(p => p.trim()).join('\n\n');
 }
 
-async function converse(model, system, messages, ctx) {
+async function converse(model, system, messages, ctx, textOnly = false) {
   const msgs = messages.map(m => ({ ...m }));
   // 19 Dec: keep the text written before a tool call too (the model often answers, then shows cards).
   const said = [];
   for (let i = 0; i < 6; i++) {
     // 25 Dec: these models think before they write, and thinking counts towards max_tokens. At 1200 replies were cut mid-word or came back empty.
-    const ask = max => client.messages.create({ model, max_tokens: max, output_config: { effort: model === DEEP ? 'medium' : 'low' }, system, tools: TOOLS, messages: msgs });
+    const ask = max => client.messages.create({ model, max_tokens: max, output_config: { effort: model === DEEP ? 'medium' : 'low' }, system, tools: TOOLS, ...(textOnly ? { tool_choice: { type: 'none' } } : {}), messages: msgs });
     let r = await ask(6000); addCost(model, r.usage || {});
     if (r.stop_reason === 'max_tokens') { r = await ask(16000); addCost(model, r.usage || {}); }
     ctx.stops = [...(ctx.stops || []), r.stop_reason]; ctx.out = (ctx.out || 0) + (r.usage?.output_tokens || 0); ctx.think = (ctx.think || 0) + (r.usage?.output_tokens_details?.thinking_tokens || 0);
@@ -119,6 +119,7 @@ async function converse(model, system, messages, ctx) {
       return noMeta(text);
     }
     if (part) said.push(part);
+    ctx.toolin = (ctx.toolin || 0) + JSON.stringify(r.content.filter(b => b.type === 'tool_use').map(b => b.input)).length; ctx.said = said.join(' ').length;
     msgs.push({ role: 'assistant', content: r.content });
     const results = [];
     for (const b of r.content) if (b.type === 'tool_use') {
@@ -136,7 +137,7 @@ app.get('/health', (req, res) => res.json({ ok: true, knowledge_words: knowledge
 const NAMED = [[/\bOil[- ]?Pulling\b/i, 67829013643455], [/\bMouthwash\b(?![^.]{0,20}Cinnamon)/i, 67829013676223], [/\bMouthwash\b[^.]{0,20}Cinnamon/i, 67829013708991], [/\bKids\b/, 45143289528511], [/\bEnamel Reserve\b/i, 67823587492031], [/\bSuper Sensitive\b/i, 67823587426495], [/\bGum Care\b/i, 67823587459263], [/\bBold Cinnamon\b/i, 68139517542591], [/\bSpearmint\b(?! (leaf )?oil)/i, 68139517509823], [/\bDaily\b/, 68139516854463]];
 // 24 Dec: a reply that is empty or stops at a colon is unfinished; ask for the whole answer once more.
 // 25 Dec: a reply that only points at the cards ("Those are the four…") means the answer itself was never written.
-const unfinished = t => !t || !t.trim() || (t.length < 260 && /^(those|these|here) (are|is)\b/i.test(t.trim()) && !/\n\s*[-*]/.test(t)) || /[:,;]\**\s*$/.test(t.trim());
+const unfinished = t => !t || !t.trim() || (t.length < 260 && /^(those|these|here) (are|is)\b|\b(listed|covered|shown|set out|laid out|compared|outlined)\b[^.!?]{0,60}\b(above|below|earlier)\b/i.test(t.trim()) && !/\n\s*[-*]/.test(t)) || /[:,;]\**\s*$/.test(t.trim());
 const BUYQ = /\b(hydroxyapatite|nhap|nano|enamel|toothpaste|paste|remineral\w*|fluoride|nanoxim|carepaste|teeth|tooth|cavit\w*|sensitiv\w*|gum)\b/i;
 async function autoCards(reply, ctx, question, handle = '') {
   const KID = /orange|vanilla/i.test(question || '') || (/orange-vanilla/.test(handle) && !/strawberry|watermelon/i.test(question || '')) ? 45143289495743 : 45143289528511;
@@ -184,8 +185,11 @@ app.post('/chat', async (req, res) => {
   const t0 = Date.now();
   try {
     let reply = await converse(model, system, messages, ctx);
-    if (unfinished(reply)) {
-      const again = await converse(model, system, [...messages, { role: 'assistant', content: reply?.trim() || '...' }, { role: 'user', content: '[Not from the shopper] That reply was empty or stopped before the end. Write the complete answer now, in one message, with any list in full. Do not mention this note.' }], ctx);
+    // A question about the whole range, or a comparison, can't be answered in a line or two.
+    const broad = /\b(compare|comparison|difference|vs|versus|all (your |the )?(products?|toothpastes?|range)|every (sku|product)|in detail|everything about|full (list|range))\b/i.test(messages.at(-1).content);
+    if (unfinished(reply) || (broad && reply.length < 220 && !ctx.actions.length)) {
+      ctx.retried = true;
+      const again = await converse(model, system, [...messages, { role: 'assistant', content: reply?.trim() || '...' }, { role: 'user', content: '[Not from the shopper] That reply was empty or stopped before the end. Write the complete answer now, in one message, with any list in full. Do not mention this note.' }], ctx, true);
       reply = unfinished(again) ? '' : again;
     }
     let verdict = check(reply + ' ' + ctx.cards.map(c => c.note).join(' '));
@@ -200,7 +204,7 @@ app.post('/chat', async (req, res) => {
       if (!verdict.ok) { reply = FALLBACK; ctx.cards = []; }
     }
     if (guarded !== 'blocked') reply = await autoCards(reply, ctx, messages.at(-1).content, String(req.body?.page?.handle || ''));
-    console.log(JSON.stringify({ evt: 'chat', model, ms: Date.now() - t0, guarded, stops: ctx.stops, out: ctx.out, think: ctx.think, problems: guarded === 'pass' ? undefined : verdict.problems.map(p => p.why), turns: messages.length, cards: ctx.cards.length, actions: ctx.actions.map(a => a.type), spend_today: +spend.usd.toFixed(3) }));
+    console.log(JSON.stringify({ evt: 'chat', model, ms: Date.now() - t0, guarded, stops: ctx.stops, out: ctx.out, think: ctx.think, said: ctx.said, toolin: ctx.toolin, retried: ctx.retried, problems: guarded === 'pass' ? undefined : verdict.problems.map(p => p.why), turns: messages.length, cards: ctx.cards.length, actions: ctx.actions.map(a => a.type), spend_today: +spend.usd.toFixed(3) }));
     // 18 Dec: what shoppers ask, with personal details stripped (see privacy.js). No IP, device or visitor ID.
     const pg = req.body?.page || {};
     console.log(JSON.stringify({ evt: 'question', q: redact(messages.at(-1).content), turn: Math.ceil(messages.length / 2), page: [pg.type, pg.handle].filter(Boolean).map(s => String(s).slice(0, 80)).join(':') || undefined, model: model === DEEP ? 'deep' : 'fast', guarded, products: ctx.cards.map(c => c.title).slice(0, 4), actions: ctx.actions.map(a => a.type), a: redact(reply, 300) }));

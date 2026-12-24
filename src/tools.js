@@ -96,7 +96,11 @@ function cheapest(A, K, flav, paste) {
 export async function run(name, input, ctx) {
   if (name === 'search_catalogue') {
     const q = (input.query || '').toLowerCase();
-    return knowledge().catalogue.filter(p => !q || (nameOf(p) + ' ' + p.handle).toLowerCase().includes(q))
+    // 25 Dec: match any word of the query against the name, handle and flavours; if nothing matches, return the whole range, never an empty list.
+    const words = q.split(/[^a-z0-9]+/).filter(w => w.length > 2 && !['clockwork', 'toothpaste', 'the', 'and', 'for', 'products', 'product', 'all', 'drop', 'mint'].includes(w));
+    const hay = p => (nameOf(p) + ' ' + p.handle + ' ' + p.variants.map(v => v.title).join(' ')).toLowerCase();
+    const all = knowledge().catalogue, score = p => words.filter(w => hay(p).includes(w)).length, top = Math.max(0, ...all.map(score));
+    return (words.length && top ? all.filter(p => score(p) === top) : all)
       .map(p => ({ title: nameOf(p), url: p.url, variants: p.variants.filter(v => v.available || !/spearmint|cinnamon/i.test(v.title) || tubesOf(v.title) === 1).map(v => ({ variant_id: v.id, pack: v.title, price_inr: v.price, mrp_inr: v.mrp, can_order_now: v.available })) }));
   }
   if (name === 'recommend_bag') {
