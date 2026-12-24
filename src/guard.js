@@ -17,6 +17,7 @@ const RULES = [
   [/\b(half|twice|double|a quarter of|a third of)\b[^.!?]{0,40}\b(of|as|in|than)\b[^.!?]{0,20}\bDaily\b[^.!?]*\b(Mouthwash|Oil Pulling)\b|\b(Mouthwash|Oil Pulling)\b[^.!?]{0,60}\b(half|less than|a quarter of|a third of)\b[^.!?]{0,30}\bDaily\b/i, 'hints at an amount not printed on the pack'],
   [/\bI (also )?(said|mentioned|told you)\b[^.!?]{0,80}\b(below|above|shown?|card|wrong|earlier)\b|\bI hadn't shown\b|\bcards? (are|is) below\b/i, 'talks about its own cards or earlier replies'],
   [/\bmaximum protection\b/i, 'maximum protection'],
+  [/\b(fully|completely|100\s?%) effective\b/i, 'absolute effectiveness'],
   [/\b(Oil Pulling|oil|CarePowder)\b[^.!?]{0,80}\b(maximum|highest|most)\b[^.!?]{0,40}\b(FLUIDINOVA|level|allow\w*)\b/i, 'maximum claim on Oil Pulling (not in FLUIDINOVA documents)'],
   [/\bcarrageenan[- ]free\b|\bcarrageenan\b[^.!?]{0,40}\b(harmful|unsafe|worse|inferior|bad for)\b/i, 'talks down carrageenan'],
   [/hydroxy™?\s*\d|\d+\s?%\s*hydroxy™/i, 'HydroXy with a percentage'],
