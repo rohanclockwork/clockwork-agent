@@ -9,8 +9,13 @@ const RULES = [
   [/\bdentists? (recommend|recommended|approved|approve)\b|\brecommended by dentists\b/i, 'dentist recommended'],
   [/\bpatented\b/i, 'patented'],
   [/\bindia'?s (#\s?1|no\.?\s?1|number one|first|1st|best)\b/i, "India's #1 / first"],
-  [/\bpremium\b|\bgold standard\b|\bbest[- ]in[- ]class\b|\bthe best\b/i, 'superlative'],
+  [/\bpremium\b|\bgold standard\b|\bbest[- ]in[- ]class\b|\bthe best\b(?!\s+value)/i, 'superlative'],
   [/\b\d+(\.\d+)?\s?%\s*(nano[- ]?hydroxyapatite|hydroxyapatite|nhap|n-?ha|hydroxy)\b/i, 'percentage next to hydroxyapatite'],
+  // 24 Dec (Rohan): an amount of nanoXIM only when that pack prints it (10% Daily, Super Sensitive, Gum Care; 20% Enamel Reserve). Never grams, never an amount of hydroxyapatite.
+  [/\b\d+(\.\d+)?\s*(g|gm|grams?|mg)\s+(of\s+)?(the\s+)?(nano[- ]?hydroxyapatite|hydroxyapatite|nHAp|nanoXIM|Care(Paste|Powder)|mineral)\b/i, 'amount of nanoXIM or hydroxyapatite in grams'],
+  [/\b(nano[- ]?hydroxyapatite|hydroxyapatite|nanoXIM(·Care(Paste|Powder))?)\b[^.!?]{0,60}\b\d+(\.\d+)?\s*(g|gm|grams?|mg)\s+(per|in|for)\s+(every\s+|each\s+)?100/i, 'amount of nanoXIM or hydroxyapatite in grams'],
+  [/\b(half|twice|double|a quarter of|a third of)\b[^.!?]{0,40}\b(of|as|in|than)\b[^.!?]{0,20}\bDaily\b[^.!?]*\b(Kids|Mouthwash|Oil Pulling)\b|\b(Kids|Mouthwash|Oil Pulling)\b[^.!?]{0,60}\b(half|less than|a quarter of|a third of)\b[^.!?]{0,30}\bDaily\b/i, 'hints at an amount not printed on the pack'],
+  [/\bI (also )?(said|mentioned|told you)\b[^.!?]{0,80}\b(below|above|shown?|card|wrong|earlier)\b|\bI hadn't shown\b|\bcards? (are|is) below\b/i, 'talks about its own cards or earlier replies'],
   [/hydroxy™?\s*\d|\d+\s?%\s*hydroxy™/i, 'HydroXy with a percentage'],
   [/\b(anti[- ]?cavity|cavity protection|prevents? (cavities|decay|tooth decay)|fights? cavities)\b/i, 'anti-cavity claim'],
   [/\b(relieves?|stops?|eliminates?|cures?) (sensitivity|tooth sensitivity|pain)\b/i, 'sensitivity relief claim'],
@@ -18,16 +23,32 @@ const RULES = [
   [/\b(?!FLUIDINOVA\b)[Ff][Ll][Uu][Ii][Dd][Ii][Nn][Oo][Vv][Aa]\b/, 'FLUIDINOVA must be in capitals'],
 ];
 // These apply even inside an allowed sentence (a trial description must still never put a percentage next to hydroxyapatite).
-const HARD = new Set(['percentage next to hydroxyapatite', 'HydroXy with a percentage', 'FLUIDINOVA must be in capitals']);
+const HARD = new Set(['amount of nanoXIM or hydroxyapatite in grams', 'hints at an amount not printed on the pack', 'talks about its own cards or earlier replies', 'amount of nanoXIM not printed on that pack', 'percentage next to hydroxyapatite', 'HydroXy with a percentage', 'FLUIDINOVA must be in capitals']);
 // Allowed contexts that would otherwise trip a rule.
 const ALLOW = [/\b(cannot|can't|can not|doesn't|does not|won't|will not|never|no)\b[^.]{0,40}\b(rebuil|regrow|repair|restor|heal|cure|revers)/i, /helps remineralise/i, /not (a )?(cure|treatment)/i, /we (don't|do not|won't|will not|never) (say|claim|call)/i, /isn't clinically proven|not clinically proven|no completed clinical trial/i, /\b(trial|Paszynska)\b[^.]*\b(non-inferior|as good as|fluoride toothpaste)/i,
   // 19 Dec: sentences about fluoride itself ("fluoride has the strongest evidence against decay") are not claims about Clockwork.
   /^(?!.*\b(Clockwork|Daily|Enamel Reserve|Super Sensitive|Gum Care|Kids|our|we|this toothpaste|this paste)\b).*\bfluoride\b/i];
 
+// Percentages of nanoXIM: only the figures printed on our packs, and never beside a product whose pack prints none.
+const NANO_PCT = /(\d+(?:\.\d+)?)\s?(?:%|per ?cent)\s*(?:of\s+)?(?:\*\*)?(?:the\s+)?nanoXIM|nanoXIM(?:·Care(?:Paste|Powder))?(?:\*\*)?\s*(?:\(|at|is|:|,)\s*(?:about\s+|around\s+)?(\d+(?:\.\d+)?)\s?(?:%|per ?cent)/gi;
+const PACK = [[/\b(Kids|Mouthwash|Oil Pulling|CarePowder)\b/i, []], [/\bEnamel Reserve\b/i, [20]], [/\b(Super Sensitive|Gum Care|Daily)\b/i, [10]]];
+const STUDY = /\b(study|studies|trial|researchers?|lab|laboratory|tested|et al)\b/i;
+function badFigure(sentence) {
+  for (const m of sentence.matchAll(NANO_PCT)) {
+    const n = +(m[1] || m[2]);
+    const named = PACK.filter(([re]) => re.test(sentence));
+    if (STUDY.test(sentence) && !named.length) continue;           // a figure from published research on other toothpastes
+    const allowed = named.length ? named.flatMap(([, v]) => v) : [10, 20];
+    if (!allowed.includes(n)) return true;
+  }
+  return false;
+}
+
 export function check(text) {
   const problems = [];
-  const sentences = text.split(/(?<=[.!?])\s+/);
+  const sentences = text.split(/(?<=[.!?])\s+|\n+/);
   for (const s of sentences) {
+    if (badFigure(s)) problems.push({ why: 'amount of nanoXIM not printed on that pack', sentence: s.slice(0, 160) });
     const allowed = ALLOW.some(a => a.test(s));
     for (const [re, why] of RULES) if ((!allowed || HARD.has(why)) && re.test(s)) problems.push({ why, sentence: s.slice(0, 160) });
   }

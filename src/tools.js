@@ -23,7 +23,7 @@ export const TOOLS = [
       type: 'object',
       properties: {
         adults: { type: 'integer', minimum: 0, maximum: 20, description: 'People aged 13 and over using Clockwork Daily.' },
-        kids: { type: 'integer', minimum: 0, maximum: 20, description: 'Children aged 3 to 12 using Clockwork Kids.' },
+        kids: { type: 'integer', minimum: 0, maximum: 20, description: 'Children aged 2 to 12 using Clockwork Kids.' },
         months: { type: 'integer', minimum: 1, maximum: 12, description: 'How many months to stock for. Default 2.' },
         kids_flavour: { type: 'string', enum: ['strawberry-watermelon', 'orange-vanilla', 'either'] },
       },
@@ -109,7 +109,7 @@ export async function run(name, input, ctx) {
   if (name === 'show_products') {
     const cards = [];
     for (const it of input.items || []) {
-      const f = variant(it.variant_id); if (!f) continue;
+      const f = variant(it.variant_id); if (!f || [...ctx.cards, ...cards].some(c => c.variant_id === f.v.id)) continue;  // 24 Dec: never the same card twice
       cards.push({ variant_id: f.v.id, quantity: it.quantity || 1, title: nameOf(f.p), pack: packOf(f.v.title), price: f.v.price, mrp: f.v.mrp, image: f.p.image, url: f.p.url, available: f.v.available, note: it.note || '' });
     }
     ctx.cards.push(...cards);

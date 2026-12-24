@@ -97,11 +97,14 @@ async function converse(model, system, messages, ctx) {
 app.get('/health', (req, res) => res.json({ ok: true, knowledge_words: knowledge().pack.split(/\s+/).length, products: knowledge().catalogue.length, spend_today_usd: +spend.usd.toFixed(3) }));
 
 // 20 Dec: if the model named products but forgot the cards, show them anyway (benefit answer -> buy in one step).
-const NAMED = [[/\bEnamel Reserve\b/i, 67823587492031], [/\bSuper Sensitive\b/i, 67823587426495], [/\bGum Care\b/i, 67823587459263], [/\bDaily\b/, 68139516854463], [/\bCinnamon\b/i, 68139517542591], [/\bSpearmint\b/i, 68139517509823]];
+const NAMED = [[/\bOil[- ]Pulling\b|\boil ingredients\b/i, 67829013643455], [/\bMouthwash\b(?![^.]{0,20}Cinnamon)/i, 67829013676223], [/\bMouthwash\b[^.]{0,20}Cinnamon/i, 67829013708991], [/\bKids\b/, 45143289528511], [/\bEnamel Reserve\b/i, 67823587492031], [/\bSuper Sensitive\b/i, 67823587426495], [/\bGum Care\b/i, 67823587459263], [/\bBold Cinnamon\b/i, 68139517542591], [/\bSpearmint\b(?! (leaf )?oil)/i, 68139517509823], [/\bDaily\b/, 68139516854463]];
+// 24 Dec: a reply that is empty or stops at a colon is unfinished; ask for the whole answer once more.
+const unfinished = t => !t || !t.trim() || /[:,;]\**\s*$/.test(t.trim());
 const BUYQ = /\b(hydroxyapatite|nhap|nano|enamel|toothpaste|paste|remineral\w*|fluoride|nanoxim|carepaste|teeth|tooth|cavit\w*|sensitiv\w*|gum)\b/i;
 async function autoCards(reply, ctx, question) {
-  if (ctx.cards.length || !reply) return reply;
-  const items = NAMED.filter(([re]) => re.test(reply)).slice(0, 2).map(([, id]) => ({ variant_id: id }));
+  if (ctx.cards.length || !reply || ctx.actions.some(a => a.type === 'handoff')) return reply;
+  // What the shopper asked about comes first, then the order the reply names them.
+  const items = NAMED.map(([re, id]) => [re, id, re.test(question || '') ? -1 : reply.search(re)]).filter(([re, , at]) => at >= 0 || re.test(question || '')).sort((a, b) => a[2] - b[2]).slice(0, 2).map(([, id]) => ({ variant_id: id }));
   if (items.length) { await run('show_products', { items }, ctx).catch(() => {}); return reply; }
   // A product or science answer that ends without a next step: add the two hero pastes and one easy question.
   if (/\?\s*$/.test(reply) || !(BUYQ.test(question || '') || /\b(enamel|remineralis\w*|nanoXIM)\b/i.test(reply))) return reply;
@@ -123,12 +126,17 @@ app.post('/chat', async (req, res) => {
   const t0 = Date.now();
   try {
     let reply = await converse(model, system, messages, ctx);
+    if (unfinished(reply)) {
+      const again = await converse(model, system, [...messages, { role: 'assistant', content: reply?.trim() || '...' }, { role: 'user', content: '[Not from the shopper] That reply was empty or stopped before the end. Write the complete answer now, in one message, with any list in full. Do not mention this note.' }], ctx);
+      reply = unfinished(again) ? '' : again;
+    }
     let verdict = check(reply + ' ' + ctx.cards.map(c => c.note).join(' '));
     let guarded = 'pass';
     if (!verdict.ok) {
       ctx.cards = [];
       const why = verdict.problems.map(p => `"${p.sentence}" (${p.why})`).join('; ');
       reply = await converse(model, system, [...messages, { role: 'assistant', content: reply || '...' }, { role: 'user', content: `[Claims check, not from the shopper] Your last reply broke the claims rules: ${why}. Rewrite the whole reply within the rules. Do not mention this check.` }], ctx);
+      if (unfinished(reply)) reply = FALLBACK;
       verdict = check(reply + ' ' + ctx.cards.map(c => c.note).join(' '));
       guarded = verdict.ok ? 'rewritten' : 'blocked';
       if (!verdict.ok) { reply = FALLBACK; ctx.cards = []; }
