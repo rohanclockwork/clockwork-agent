@@ -106,6 +106,7 @@ async function converse(model, system, messages, ctx, textOnly = false) {
     let r = await ask(6000); addCost(model, r.usage || {});
     if (r.stop_reason === 'max_tokens') { r = await ask(16000); addCost(model, r.usage || {}); }
     ctx.stops = [...(ctx.stops || []), r.stop_reason]; ctx.out = (ctx.out || 0) + (r.usage?.output_tokens || 0); ctx.think = (ctx.think || 0) + (r.usage?.output_tokens_details?.thinking_tokens || 0);
+    ctx.blocks = [...(ctx.blocks || []), r.content.map(b => b.type + ':' + (b.text || b.thinking || JSON.stringify(b.input || '')).length).join(',')];
     const part = r.content.filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
     if (r.stop_reason !== 'tool_use') {
       // 20 Dec: if the final text repeats what was said before the tool call, keep only the final text.
@@ -188,9 +189,11 @@ app.post('/chat', async (req, res) => {
     // A question about the whole range, or a comparison, can't be answered in a line or two.
     const broad = /\b(compare|comparison|difference|vs|versus|all (your |the )?(products?|toothpastes?|range)|every (sku|product)|in detail|everything about|full (list|range))\b/i.test(messages.at(-1).content);
     if (unfinished(reply) || (broad && reply.length < 220 && !ctx.actions.length)) {
-      ctx.retried = true;
+      ctx.retried = true; ctx.first = redact(reply || '', 200);
       const again = await converse(model, system, [...messages, { role: 'assistant', content: reply?.trim() || '...' }, { role: 'user', content: '[Not from the shopper] That reply was empty or stopped before the end. Write the complete answer now, in one message, with any list in full. Do not mention this note.' }], ctx, true);
-      reply = unfinished(again) ? '' : again;
+      reply = unfinished(again) || (broad && again.length < 220) ? '' : again;
+      // Last resort before "Sorry": the other model answers the shopper's own question afresh, in text only.
+      if (!reply) { const third = await converse(model === DEEP ? FAST : DEEP, system, messages, ctx, true); reply = unfinished(third) ? (unfinished(again) ? '' : again) : third; }
     }
     let verdict = check(reply + ' ' + ctx.cards.map(c => c.note).join(' '));
     let guarded = 'pass';
@@ -204,7 +207,7 @@ app.post('/chat', async (req, res) => {
       if (!verdict.ok) { reply = FALLBACK; ctx.cards = []; }
     }
     if (guarded !== 'blocked') reply = await autoCards(reply, ctx, messages.at(-1).content, String(req.body?.page?.handle || ''));
-    console.log(JSON.stringify({ evt: 'chat', model, ms: Date.now() - t0, guarded, stops: ctx.stops, out: ctx.out, think: ctx.think, said: ctx.said, toolin: ctx.toolin, retried: ctx.retried, problems: guarded === 'pass' ? undefined : verdict.problems.map(p => p.why), turns: messages.length, cards: ctx.cards.length, actions: ctx.actions.map(a => a.type), spend_today: +spend.usd.toFixed(3) }));
+    console.log(JSON.stringify({ evt: 'chat', model, ms: Date.now() - t0, guarded, stops: ctx.stops, out: ctx.out, think: ctx.think, said: ctx.said, blocks: ctx.blocks, first: ctx.first, toolin: ctx.toolin, retried: ctx.retried, problems: guarded === 'pass' ? undefined : verdict.problems.map(p => p.why), turns: messages.length, cards: ctx.cards.length, actions: ctx.actions.map(a => a.type), spend_today: +spend.usd.toFixed(3) }));
     // 18 Dec: what shoppers ask, with personal details stripped (see privacy.js). No IP, device or visitor ID.
     const pg = req.body?.page || {};
     console.log(JSON.stringify({ evt: 'question', q: redact(messages.at(-1).content), turn: Math.ceil(messages.length / 2), page: [pg.type, pg.handle].filter(Boolean).map(s => String(s).slice(0, 80)).join(':') || undefined, model: model === DEEP ? 'deep' : 'fast', guarded, products: ctx.cards.map(c => c.title).slice(0, 4), actions: ctx.actions.map(a => a.type), a: redact(reply, 300) }));
