@@ -5,6 +5,7 @@ import { build, knowledge, startRefresh } from './knowledge.js';
 import { TOOLS, run } from './tools.js';
 import { check, FALLBACK } from './guard.js';
 import { redact } from './privacy.js';
+import { suggest } from './suggest.js';
 
 const PORT = process.env.PORT || 8080;
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://www.clockworkrituals.com,https://clockworkrituals.com,https://clockworkrituals.myshopify.com').split(',');
@@ -227,7 +228,7 @@ app.post('/chat', async (req, res) => {
     const pg = req.body?.page || {};
     console.log(JSON.stringify({ evt: 'question', q: redact(messages.at(-1).content), turn: Math.ceil(messages.length / 2), page: [pg.type, pg.handle].filter(Boolean).map(s => String(s).slice(0, 80)).join(':') || undefined, model: model === DEEP ? 'deep' : 'fast', guarded, products: ctx.cards.map(c => c.title).slice(0, 4), actions: ctx.actions.map(a => a.type), a: redact(reply, 300) }));
     reply = tidyLists(untable(reply));
-    res.json({ reply: reply || "Sorry, I couldn't answer that one. Please write to hello@clockworkrituals.com and our team will help.", cards: ctx.cards, actions: ctx.actions, model: model === DEEP ? 'deep' : 'fast' });
+    res.json({ reply: reply || "Sorry, I couldn't answer that one. Please write to hello@clockworkrituals.com and our team will help.", cards: ctx.cards, actions: ctx.actions, suggestions: suggest(reply, messages.filter(m => m.role === 'user').map(m => m.content), String(req.body?.page?.handle || '')), model: model === DEEP ? 'deep' : 'fast' });
   } catch (e) {
     console.error(JSON.stringify({ evt: 'chat_error', status: e.status, message: String(e.message).slice(0, 200) }));
     res.json({ reply: BUSY, cards: [], actions: [] });
