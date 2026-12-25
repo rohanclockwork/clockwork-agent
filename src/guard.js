@@ -31,6 +31,8 @@ const RULES = [
   [/\b(full|complete|exact|detailed) (percentage )?(breakdown|formulation|formula|recipe)\b[^.!?]{0,80}\b(write|email|hello@|team (will|can))|\b(write|email|hello@)[^.!?]{0,80}\b(full|complete|exact) (percentage )?(breakdown|formulation|formula|recipe)\b/i, 'promises the full formula by email: say the recipe stays in our lab'],
   [/\b(15\.5|1\.55|1\.6|3\.1|0\.78)\s?(%|per ?cent)/i, 'gives the mineral share of CarePaste: say only that the mineral is a smaller share than the figure on the tube, with no number'],
   [/\bbest protection\b|\bFLUIDINOVA\b[^.!?]{0,30}\b(endorses?|approves?|recommends?)\b[^.!?]{0,30}\b(Clockwork|Daily|Enamel Reserve|our (paste|toothpaste|product)s?)\b/i, 'best protection, or a FLUIDINOVA endorsement of Clockwork'],
+  [/^(?!.*\b(CarePaste|Mouthwash|toothpastes?|not|isn't)\b).*\b(Oil Pulling|CarePowder|the oil)\b.*(\bnano[- ]?hydroxyapatite\b|\bnHAp\b|\(nano\)|\brod-shaped\b|\bnanomet)/i, 'calls the oil nano: Oil Pulling uses nanoXIM·CarePowder, a micro-hydroxyapatite. Say hydroxyapatite'],
+  [/\bFLUIDINOVA\b[^.!?]{0,60}\brecommended\b|\brecommended (to us )?by FLUIDINOVA\b/i, 'says FLUIDINOVA recommended our level: say most toothpastes use 5% to 10% and higher-end formulas 10% to 20%, and where ours sit'],
   [/\bless (sting|sensitiv\w*)\b/i, 'sensitivity relief claim'],
   [/\bwhiten(s|ing)? (your )?teeth\b/i, 'whitening claim'],
   [/\b(?!FLUIDINOVA\b)[Ff][Ll][Uu][Ii][Dd][Ii][Nn][Oo][Vv][Aa]\b/, 'FLUIDINOVA must be in capitals'],
