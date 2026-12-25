@@ -141,7 +141,7 @@ const NAMED = [[/\bOil[- ]?Pulling\b/i, 67829013643455], [/\bMouthwash\b(?![^.]{
 // 25 Dec: a reply that only points at the cards ("Those are the four…") means the answer itself was never written.
 const unfinished = t => !t || !t.trim() || (t.length < 260 && /^(those|these|here) (are|is)\b|\b(listed|covered|shown|set out|laid out|compared|outlined)\b[^.!?]{0,60}\b(above|below|earlier)\b/i.test(t.trim()) && !/\n\s*[-*]/.test(t)) || /[:,;]\**\s*$/.test(t.trim());
 const BUYQ = /\b(hydroxyapatite|nhap|nano|enamel|toothpaste|paste|remineral\w*|fluoride|nanoxim|carepaste|teeth|tooth|cavit\w*|sensitiv\w*|gum)\b/i;
-async function autoCards(reply, ctx, question, handle = '') {
+async function autoCards(reply, ctx, question, handle = '', pitched = false) {
   const KID = /orange|vanilla/i.test(question || '') || (/orange-vanilla/.test(handle) && !/strawberry|watermelon/i.test(question || '')) ? 45143289495743 : 45143289528511;
   const MOUTH = /cinnamon/i.test(question || '') || (/mouthwash-cinnamon/.test(handle) && !/peppermint/i.test(question || '')) ? 67829013708991 : 67829013676223;
   if (!reply) return reply;
@@ -175,6 +175,8 @@ async function autoCards(reply, ctx, question, handle = '') {
   await run('show_products', { items: [{ variant_id: 68139516854463 }, { variant_id: 67823587492031 }] }, ctx).catch(() => {});
   const [d, e] = [ctx.cards.find(c => c.variant_id === 68139516854463), ctx.cards.find(c => c.variant_id === 67823587492031)];
   if (!d || !e) return reply;
+  // Once per chat, and never on the end of a doubt or a question about figures: there it reads as a sales pitch.
+  if (pitched || /\d\s?%|\b(really|only|true|actual(ly)?|why|enough|prove|proof|tested|study|studies)\b/i.test(question || '')) return reply;
   return `${reply}\n\nTo try it: Daily (₹${d.price}) is our everyday paste for the whole family, and Enamel Reserve (₹${e.price}) is our strongest, for teeth that feel thin or sensitive. Free delivery, cash on delivery, ships early January. Is it just for you, or for the whole family?`;
 }
 
@@ -222,7 +224,7 @@ app.post('/chat', async (req, res) => {
       guarded = verdict.ok ? 'rewritten' : 'blocked';
       if (!verdict.ok) { reply = FALLBACK; ctx.cards = []; }
     }
-    if (guarded !== 'blocked') reply = await autoCards(reply, ctx, messages.at(-1).content, String(req.body?.page?.handle || ''));
+    if (guarded !== 'blocked') reply = await autoCards(reply, ctx, messages.at(-1).content, String(req.body?.page?.handle || ''), messages.some(m => m.role === 'assistant' && /To try it:/.test(m.content)));
     console.log(JSON.stringify({ evt: 'chat', model, ms: Date.now() - t0, guarded, stops: ctx.stops, out: ctx.out, think: ctx.think, said: ctx.said, blocks: ctx.blocks, first: ctx.first, toolin: ctx.toolin, retried: ctx.retried, problems: guarded === 'pass' ? undefined : verdict.problems.map(p => p.why), turns: messages.length, cards: ctx.cards.length, actions: ctx.actions.map(a => a.type), spend_today: +spend.usd.toFixed(3) }));
     // 18 Dec: what shoppers ask, with personal details stripped (see privacy.js). No IP, device or visitor ID.
     const pg = req.body?.page || {};
