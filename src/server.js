@@ -81,6 +81,12 @@ export function untable(t) {
 const META = /\b(I've|I have|I'll) (put|added|shown|placed|included|show|add|put up)\b[^.!?]*\b(cards?|below|chat)\b|\b(the|my|our) tool (works|gives|suggests|returned|says|uses|picks|only|doesn't|can't)\b|\bcards? (is|are|for [^.!?]*) (shown )?below\b/i;
 export const noMeta = t => String(t || '').replace(/^\s*(\[\s*[a-z]+_?[a-z]*\s*:.*\]|\[?(show_products|recommend_bag|search_catalogue)\b.*)\s*$/gm, '').split('\n').map(l => l.split(/(?<=[.!?])\s+/).filter(x => !META.test(x)).join(' ')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 // The chat panel reads a block as a list only when it stands alone, so put a blank line around every list.
+// 25 Dec: Oil Pulling is made with nanoXIM·CarePowder, never CarePaste. Correct the name in sentences about the oil.
+export function oilForm(t, question = '', handle = '') {
+  const topic = /\boil\b/i.test(question) || (/oil-pulling/.test(handle) && !/\b(toothpaste|paste|mouthwash|daily|enamel|kids|gum)\b/i.test(question));
+  const other = /\b(toothpastes?|Mouthwash|Daily|Enamel Reserve|Super Sensitive|Gum Care|Kids|FLUIDINOVA)\b|\d\s?%/i;
+  return String(t || '').split(/(?<=[.!?])(?=\s)|(?=\n)/).map(x => (/CarePaste/.test(x) && !other.test(x) && (topic || /\bOil Pulling\b/i.test(x)) ? x.replace(/CarePaste/g, 'CarePowder') : x)).join('');
+}
 const isItem = l => /^\s*([-*]|\d+\.)\s/.test(l);
 export function tidyLists(t) {
   const out = []; for (const l of String(t || '').split('\n')) { const prev = out.at(-1); if (prev !== undefined && prev.trim() && l.trim() && isItem(prev) !== isItem(l) && !/^\s{2,}/.test(l)) out.push(''); out.push(l); }
@@ -229,6 +235,7 @@ app.post('/chat', async (req, res) => {
     // 18 Dec: what shoppers ask, with personal details stripped (see privacy.js). No IP, device or visitor ID.
     const pg = req.body?.page || {};
     console.log(JSON.stringify({ evt: 'question', q: redact(messages.at(-1).content), turn: Math.ceil(messages.length / 2), page: [pg.type, pg.handle].filter(Boolean).map(s => String(s).slice(0, 80)).join(':') || undefined, model: model === DEEP ? 'deep' : 'fast', guarded, products: ctx.cards.map(c => c.title).slice(0, 4), actions: ctx.actions.map(a => a.type), a: redact(reply, 300) }));
+    reply = oilForm(reply, messages.at(-1).content, String(req.body?.page?.handle || ''));
     reply = tidyLists(untable(reply));
     res.json({ reply: reply || "Sorry, I couldn't answer that one. Please write to hello@clockworkrituals.com and our team will help.", cards: ctx.cards, actions: ctx.actions, suggestions: suggest(reply, messages.filter(m => m.role === 'user').map(m => m.content), String(req.body?.page?.handle || '')), model: model === DEEP ? 'deep' : 'fast' });
   } catch (e) {
