@@ -83,9 +83,15 @@ export const noMeta = t => String(t || '').replace(/^\s*(\[\s*[a-z]+_?[a-z]*\s*:
 // The chat panel reads a block as a list only when it stands alone, so put a blank line around every list.
 // 25 Dec: Oil Pulling is made with nanoXIM·CarePowder, never CarePaste. Correct the name in sentences about the oil.
 export function oilForm(t, question = '', handle = '') {
-  const topic = /\boil\b/i.test(question) || (/oil-pulling/.test(handle) && !/\b(toothpaste|paste|mouthwash|daily|enamel|kids|gum)\b/i.test(question));
-  const other = /\b(toothpastes?|Mouthwash|Daily|Enamel Reserve|Super Sensitive|Gum Care|Kids|FLUIDINOVA)\b|\d\s?%/i;
-  return String(t || '').split(/(?<=[.!?])(?=\s)|(?=\n)/).map(x => (/CarePaste/.test(x) && !other.test(x) && (topic || /\bOil Pulling\b/i.test(x)) ? x.replace(/CarePaste/g, 'CarePowder') : x)).join('');
+  const OTHER = /\b(toothpastes?|pastes?|mouth ?wash|rinse|daily|enamel|sensitive|gum|kids|all|every|compare|range)\b/i;
+  // The product a line belongs to is the last one named; a question only about the oil starts on the oil.
+  let oil = !OTHER.test(question) && (/\boil\b/i.test(question) || /oil-pulling/.test(handle));
+  const NAME = /\b(Oil Pulling|Mouthwash|toothpastes?|Daily|Enamel Reserve|Super Sensitive|Gum Care|Kids)\b/gi;
+  return String(t || '').split(/(?<=[.!?])(?=\s)|(?=\n)/).map(x => {
+    const names = [...x.matchAll(NAME)].map(m => /^oil/i.test(m[1]));
+    if (names.length) oil = names.at(-1);
+    return oil && !names.includes(false) && !/\d\s?%|FLUIDINOVA/.test(x) ? x.replace(/CarePaste/g, 'CarePowder') : x;
+  }).join('');
 }
 const isItem = l => /^\s*([-*]|\d+\.)\s/.test(l);
 export function tidyLists(t) {
