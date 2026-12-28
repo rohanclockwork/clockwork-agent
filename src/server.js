@@ -189,7 +189,7 @@ async function autoCards(reply, ctx, question, handle = '', pitched = false) {
   if (!d || !e) return reply;
   // Once per chat, and never on the end of a doubt or a question about figures: there it reads as a sales pitch.
   if (pitched || /\d\s?%|\b(really|only|true|actual(ly)?|why|enough|prove|proof|tested|study|studies)\b/i.test(question || '')) return reply;
-  return `${reply}\n\nTo try it: Daily (₹${d.price}) is our everyday paste for the whole family, and Enamel Reserve (₹${e.price}) is our strongest, for teeth that feel thin or sensitive. Free delivery, cash on delivery, ships early January. Is it just for you, or for the whole family?`;
+  return `${reply}\n\nTo try it: Daily (₹${d.price}) is our everyday paste for the whole family, and Enamel Reserve (₹${e.price}) has our highest level of nanoXIM·CarePaste, for extra enamel care. Free delivery, cash on delivery, ships early January. Is it just for you, or for the whole family?`;
 }
 
 // 25 Dec: Helpful / Not helpful taps. Logged as a question line so the nightly job adds them to the Sheet; personal details are stripped, no IP or visitor ID.
