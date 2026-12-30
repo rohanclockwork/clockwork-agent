@@ -44,6 +44,8 @@ export function answer(s) {
   const what = s.both ? 'Daily has 10% nanoXIM·CarePaste. Enamel Reserve has 20%, twice as much.' : `${name(s)} has ${pct(s)} nanoXIM·CarePaste.`;
   // Asked straight out for the mineral itself: say it is less than the figure on the tube, with no number.
   const less = s.kind === 'what' ? '' : ` The paste is mostly water, so the nano-hydroxyapatite itself is less than ${s.both ? 'those figures' : pct(s)}.`;
+  // Pressed again after that answer: only the short point, never the same paragraphs twice.
+  if (s.again && s.kind !== 'what') return `Less than ${pct(s)}. The ${pct(s)} is the paste, and most of that paste is water, so the mineral is a smaller part of it.\n\nFLUIDINOVA explains nanoXIM on its website, https://www.fluidinova.com, and our team is happy to talk it through with you: hello@clockworkrituals.com.`;
   // Someone who doubts us or presses for the amount: the plain fact, why we chose it, and where to check.
   if (s.kind === 'doubt' || s.kind === 'exact') return `${s.kind === 'doubt' ? "It's a fair question, and here is the simple answer. " : "I'm glad you asked. "}${what} It is a paste made by FLUIDINOVA in Portugal, and it is mostly water, so the nano-hydroxyapatite itself is less than ${pct(s)}.\n\n${STAND}\n\n${MORE} ${HELP}`;
   return `${what}\n\nnanoXIM·CarePaste is a paste made by FLUIDINOVA in Portugal. It carries nano-hydroxyapatite, the mineral your enamel is made of.${less}\n\n${MORE} ${HELP}`;
@@ -52,7 +54,7 @@ export const sorry = s => `${s && s.kind !== 'enough' ? (s.kind === 'agree' ? an
 export function note(s, upset) {
   if (!s && !upset) return '';
   const out = [];
-  if (s) out.push(`Give this answer, in these words or very close to them, and nothing more: "${answer(s).replace(/\n+/g, ' ')}" Do not add other figures, particle sizes, prices or a product pitch. Never answer "Yes" to whether it is ${pct(s)} hydroxyapatite. If you already gave part of this earlier in the chat, do not repeat that part word for word: say it more briefly and warmly.`);
+  if (s) out.push(`Give this answer, in these words or very close to them, and nothing more. Keep the short paragraphs and the blank lines between them:\n<<<\n${answer(s)}\n>>>\nDo not add other figures, particle sizes, prices or a product pitch. Never answer "Yes" to whether it is ${pct(s)} hydroxyapatite.`);
   if (upset) out.push('The shopper is unhappy. Follow "If someone is upset with us" in the facts. Show no products and do not sell.');
   return out.join('\n');
 }
@@ -64,11 +66,13 @@ export function shareProblems(reply, s, upset = false) {
   if (!r) add('empty reply');
   if (DODGE.test(r)) add('talks around the question: leave that out and answer plainly');
   if (upset && /^\W*(yes\b|thank you for (raising|telling|taking))/i.test(r)) add('an unhappy shopper: give the plain fact, then sorry once');
+  if (s?.kind === 'enough' && (!/\b(follow the science|studied|studies)\b/i.test(r) || /\b(can't|cannot|can not) (tell|say|promise|guarantee)|\bguarantee\b/i.test(r))) add(`answer it plainly and warmly: "${answer(s).replace(/\n+/g, ' ')}"`);
+  if (s && r.length > 420 && !r.includes('\n')) add('one long block: use short paragraphs with a blank line between them');
   if (s?.kind === 'agree') {
     if (!/1\.55\s?%|3\.1\s?%/.test(r)) add(`the shopper named a figure: agree or correct it plainly. Say: "${answer(s).replace(/\n+/g, ' ')}"`);
   } else if (s && s.kind !== 'enough') {
     if (/^\W*yes\b/i.test(r) && s.kind === 'yesno') add(`must not say "Yes": the ${pct(s)} is of nanoXIM·CarePaste, not of hydroxyapatite. Say: "${answer(s).replace(/\n+/g, ' ')}"`);
-    if (!/nanoXIM/.test(r) || !r.includes(pct(s))) add(`say what the ${pct(s)} is: "${answer(s).replace(/\n+/g, ' ')}"`);
+    if ((!s.again && !/nanoXIM/.test(r)) || !r.includes(pct(s))) add(`say what the ${pct(s)} is: "${answer(s).replace(/\n+/g, ' ')}"`);
     if (s.kind !== 'what' && !upset && !/\b(less than|smaller|lower)\b/i.test(r)) add(`say that the hydroxyapatite itself is less than ${pct(s)}, with no number`);
   }
   return out;

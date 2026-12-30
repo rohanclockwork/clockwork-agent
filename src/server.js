@@ -219,6 +219,7 @@ app.post('/chat', async (req, res) => {
   // 30 Dec: a straight question about the mineral amount gets a straight answer; a complaint gets no sales.
   const asks = messages.filter(m => m.role === 'user').map(m => m.content), last = asks.at(-1), handle = String(req.body?.page?.handle || '');
   const share = shareKind(last, asks.slice(-3, -1).join(' '), handle), upset = COMPLAINT.test(last);
+  if (share) share.again = messages.some(m => m.role === 'assistant' && /less than (10|20)%/.test(m.content));
   ctx.quiet = /^(yesno|smaller|exact|doubt|agree)$/.test(share?.kind || '') || upset || FOUNDER.test(last);
   const plain = share || upset ? (upset ? sorry(share) : answer(share)) : FALLBACK;
   const system = systemFor(req.body?.page, req.body?.memory, note(share, upset));
