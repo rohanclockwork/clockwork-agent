@@ -1,6 +1,7 @@
 // Builds the knowledge pack (rules + facts + guides + policies) and the live catalogue from the public storefront.
 // Version 1 needs no Shopify credentials: everything here is public on the shop.
 import { readFile } from 'node:fs/promises';
+import { fillPrices } from './prices.js';
 
 const SHOP = process.env.SHOP_URL || 'https://www.clockworkrituals.com';
 const GUIDES = (process.env.GUIDE_HANDLES || 'ask-clockwork-knowledge,ask-clockwork-research,nhap,fluoride-free-toothpaste-benefits,protect-tooth-enamel,why-use-mouthwash,oil-pulling,xylitol-toothpaste,nano-hydroxyapatite-safety,how-to-choose-nhap-toothpaste,nanoxim-toothpaste').split(',');
@@ -57,7 +58,7 @@ export async function build() {
       });
     } catch (e) { console.warn('product skipped', h, e.message); }
   }
-  state.pack = `${rules}\n\n---\n\n${facts}\n\n---\n\n${parts.join('\n\n---\n\n')}`;
+  state.pack = `${rules}\n\n---\n\n${fillPrices(facts, catalogue.length ? catalogue : state.catalogue)}\n\n---\n\n${parts.join('\n\n---\n\n')}`;
   if (catalogue.length) state.catalogue = catalogue;
   state.builtAt = Date.now();
   console.log(JSON.stringify({ evt: 'knowledge_built', words: state.pack.split(/\s+/).length, products: state.catalogue.length }));

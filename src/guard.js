@@ -17,6 +17,10 @@ const RULES = [
   [/\b(half|twice|double|a quarter of|a third of)\b[^.!?]{0,40}\b(of|as|in|than)\b[^.!?]{0,20}\bDaily\b[^.!?]*\b(Mouthwash|Oil Pulling)\b|\b(Mouthwash|Oil Pulling)\b[^.!?]{0,60}\b(half|less than|a quarter of|a third of)\b[^.!?]{0,30}\bDaily\b/i, 'hints at an amount not printed on the pack'],
   [/\bI (also )?(said|mentioned|told you)\b[^.!?]{0,80}\b(below|above|shown?|card|wrong|earlier)\b|\bI hadn't shown\b|\bcards? (are|is) below\b/i, 'talks about its own cards or earlier replies'],
   [/\b(don't|do not|doesn't|does not|isn't|not|no|never)\b[^.!?]{0,30}\b(print(ed)?|publish(ed)?|carry|state|list)\b[^.!?]{0,40}\b(numbers?|figures?|amounts?|percentages?)\b|\bno (number|figure|amount|percentage) (is )?(printed )?on the pack\b|\b(number|figure|amount|percentage)\b[^.!?]{0,20}\b(isn't|is not|not) (printed|published|on the pack)\b|\b(can't|cannot|can not|unable to) (give|share|provide|tell|quote)\b[^.!?]{0,60}\b(one here|figures?|numbers?|amounts?|percentages?|grams?|exact)\b/i, 'says we do not print a number: explain how it is made and offer hello@ instead'],
+  // 30 Dec: never refuse or talk around a fair question, and never misquote our own tube (its front says "10% nanoXIM nano-hydroxyapatite by FLUIDINOVA").
+  [/\b(won't|will not|can't|cannot) confirm\b/i, 'refuses to confirm a figure: answer it plainly'],
+  [/\b(tube|label|pack|carton)('s front)?\b[^.!?]{0,20}\b(says?|reads?|states?|prints?)\b[^.!?]{0,30}\bCarePaste\b/i, 'misquotes the tube: its front says "10% nanoXIM nano-hydroxyapatite by FLUIDINOVA", without the word CarePaste'],
+  [/\bbeyond a powder percentage\b|\bdifferent measure\b/i, 'talks around what the percentage is: say that the 10% or 20% is of nanoXIM·CarePaste, the paste that carries the mineral'],
   [/\bmaximum protection\b/i, 'maximum protection'],
   [/\b(fully|completely|100\s?%) effective\b/i, 'absolute effectiveness'],
   [/\b(Oil Pulling|oil|CarePowder)\b[^.!?]{0,80}\b(maximum|highest|most)\b[^.!?]{0,40}\b(FLUIDINOVA|level|allow\w*)\b/i, 'maximum claim on Oil Pulling (not in FLUIDINOVA documents)'],
@@ -35,10 +39,10 @@ const RULES = [
   [/\bFLUIDINOVA\b[^.!?]{0,60}\brecommended\b|\brecommended (to us )?by FLUIDINOVA\b/i, 'says FLUIDINOVA recommended our level: say most toothpastes use 5% to 10% and higher-end formulas 10% to 20%, and where ours sit'],
   [/\bless (sting|sensitiv\w*)\b/i, 'sensitivity relief claim'],
   [/\bwhiten(s|ing)? (your )?teeth\b/i, 'whitening claim'],
-  [/\b(?!FLUIDINOVA\b)[Ff][Ll][Uu][Ii][Dd][Ii][Nn][Oo][Vv][Aa]\b/, 'FLUIDINOVA must be in capitals'],
+  [/\b(?!FLUIDINOVA\b)[Ff][Ll][Uu][Ii][Dd][Ii][Nn][Oo][Vv][Aa]\b(?!\.com)/, 'FLUIDINOVA must be in capitals'],
 ];
 // These apply even inside an allowed sentence (a trial description must still never put a percentage next to hydroxyapatite).
-const HARD = new Set(['gives the mineral share of CarePaste: say only that the mineral is a smaller share than the figure on the tube, with no number', 'says we do not print a number: explain how it is made and offer hello@ instead', 'maximum claim on Oil Pulling (not in FLUIDINOVA documents)', 'amount of nanoXIM or hydroxyapatite in grams', 'hints at an amount not printed on the pack', 'talks about its own cards or earlier replies', 'amount of nanoXIM not printed on that pack', 'gives the amount of an ingredient. Only percentages printed on that pack may be given: name the others without numbers, and say the recipe stays in our lab', 'percentage next to hydroxyapatite', 'HydroXy with a percentage', 'FLUIDINOVA must be in capitals']);
+const HARD = new Set(['refuses to confirm a figure: answer it plainly', 'misquotes the tube: its front says "10% nanoXIM nano-hydroxyapatite by FLUIDINOVA", without the word CarePaste', 'gives the mineral share of CarePaste: say only that the mineral is a smaller share than the figure on the tube, with no number', 'says we do not print a number: explain how it is made and offer hello@ instead', 'maximum claim on Oil Pulling (not in FLUIDINOVA documents)', 'amount of nanoXIM or hydroxyapatite in grams', 'hints at an amount not printed on the pack', 'talks about its own cards or earlier replies', 'amount of nanoXIM not printed on that pack', 'gives the amount of an ingredient. Only percentages printed on that pack may be given: name the others without numbers, and say the recipe stays in our lab', 'percentage next to hydroxyapatite', 'HydroXy with a percentage', 'FLUIDINOVA must be in capitals']);
 // Allowed contexts that would otherwise trip a rule.
 const ALLOW = [/\b(cannot|can't|can not|doesn't|does not|won't|will not|never|no)\b[^.]{0,40}\b(rebuil|regrow|repair|restor|heal|cure|revers)/i, /helps remineralise/i, /not (a )?(cure|treatment)/i, /we (don't|do not|won't|will not|never) (say|claim|call)/i, /isn't clinically proven|not clinically proven|no completed clinical trial/i, /\b(trial|Paszynska)\b[^.]*\b(non-inferior|as good as|fluoride toothpaste)/i,
   // 19 Dec: sentences about fluoride itself ("fluoride has the strongest evidence against decay") are not claims about Clockwork.
@@ -75,15 +79,20 @@ function notPrinted(s) {
   return false;
 }
 
+// 30 Dec (Rohan): our own mineral figures only when the shopper named a figure first; then exactly these two, never any other.
+const RAISED = /(?<![\d.])(1\.5\d?|15\.5|3\.1|1|1\.6|3)\s?(%|per ?cent)/i;
+const OWN = /\b(1\.55|3\.1)\s?%(\s*(nano[- ]?hydroxyapatite|nHAp))?/gi;
+const SHARE_RULES = /^(gives the mineral share|percentage next to hydroxyapatite)/;
+
 export function check(text, question = null) {
-  const problems = [];
+  const problems = [], raised = RAISED.test(question || '');
   const sentences = text.split(/(?<=[.!?])\s+|\n+/);
   for (const s of sentences) {
     if (notPrinted(s)) problems.push({ why: 'xylitol or potassium nitrate figure not printed on that pack: 10% xylitol is for the adult toothpastes, 5% potassium nitrate for Super Sensitive only', sentence: s.slice(0, 160) });
     if (badFigure(s)) problems.push({ why: 'amount of nanoXIM not printed on that pack', sentence: s.slice(0, 160) });
     if (question !== null && !ASKED_PROOF.test(question) && UNASKED.test(s)) problems.push({ why: 'volunteers that Clockwork has no completed trial or was not in a study, which the shopper did not ask. Leave it out and describe any study as being on the ingredient, nanoXIM, or on a hydroxyapatite toothpaste', sentence: s.slice(0, 160) });
     const allowed = ALLOW.some(a => a.test(s));
-    for (const [re, why] of RULES) if ((!allowed || HARD.has(why)) && !(why === 'percentage next to hydroxyapatite' && LAB_LINE(s)) && re.test(s)) problems.push({ why, sentence: s.slice(0, 160) });
+    for (const [re, why] of RULES) if ((!allowed || HARD.has(why)) && !(why === 'percentage next to hydroxyapatite' && LAB_LINE(s)) && re.test(raised && SHARE_RULES.test(why) ? s.replace(OWN, 'a figure') : s)) problems.push({ why, sentence: s.slice(0, 160) });
   }
   return { ok: problems.length === 0, problems };
 }

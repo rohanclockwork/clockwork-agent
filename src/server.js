@@ -6,6 +6,8 @@ import { TOOLS, run } from './tools.js';
 import { check, FALLBACK } from './guard.js';
 import { redact } from './privacy.js';
 import { suggest } from './suggest.js';
+import { priceNote } from './prices.js';
+import { COMPLAINT, FOUNDER, answer, note, sorry, shareKind, shareProblems } from './share.js';
 
 const PORT = process.env.PORT || 8080;
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://www.clockworkrituals.com,https://clockworkrituals.com,https://clockworkrituals.myshopify.com').split(',');
@@ -54,11 +56,13 @@ function cleanHistory(msgs) {
   return out.length && out.at(-1).role === 'user' ? out : null;
 }
 
-function systemFor(page, memory) {
+function systemFor(page, memory, extra = '') {
   const ctx = [
     `Today is ${new Date().toISOString().slice(0, 10)}.`,
     page?.type ? `The shopper is on: ${String(page.type).slice(0, 40)}${page.handle ? ` (${String(page.handle).slice(0, 80)})` : ''}.` : '',
     Array.isArray(memory) && memory.length ? `What this shopper asked us to remember (from their device): ${memory.slice(0, 10).map(f => String(f).slice(0, 120)).join('; ')}.` : '',
+    priceNote(),
+    extra,
   ].filter(Boolean).join('\n');
   return [
     { type: 'text', text: knowledge().pack, cache_control: { type: 'ephemeral' } },
@@ -158,8 +162,8 @@ async function autoCards(reply, ctx, question, handle = '', pitched = false) {
   const MOUTH = /cinnamon/i.test(question || '') || (/mouthwash-cinnamon/.test(handle) && !/peppermint/i.test(question || '')) ? 67829013708991 : 67829013676223;
   if (!reply) return reply;
   if (/\b(pregnan\w*|breastfeed\w*|allerg\w*)\b/i.test(question || '')) { ctx.cards = []; return reply; }
-  // Order, refund and delivery questions are service, not shopping: no product cards.
-  if (/\b(my|the|an?) (order|parcel|package|refund|return)\b|\brefund|\border (status|number|id)\b|\b(mera|meri) order\b|\b(damaged|leaking|wrong item|talk to (a |an )?(person|human|agent)|complaint)\b/i.test(question || '')) { ctx.cards = []; return reply; }
+  // Order, refund and delivery questions are service, not shopping: no product cards. 30 Dec: nor for a complaint, or a question about what our percentage really is.
+  if (ctx.quiet || COMPLAINT.test(question || '') || /\b(my|the|an?) (order|parcel|package|refund|return)\b|\brefund|\border (status|number|id)\b|\b(mera|meri) order\b|\b(damaged|leaking|wrong item|talk to (a |an )?(person|human|agent)|complaint)\b/i.test(question || '')) { ctx.cards = []; return reply; }
   // 25 Dec: one card for each product the shopper asked about (up to 4); otherwise the first two the reply names.
   const ASKED = [[/\boil\b/i, 67829013643455], [/\b(mouth ?wash|rinse)\b/i, MOUTH], [/\b(kids?|child(ren)?)\b/i, KID], [/\benamel re[sv]\w*/i, 67823587492031], [/\bsensitive\b/i, 67823587426495], [/\bgum ?care\b/i, 67823587459263], [/^(?!.*mouth).*\bcinnamon\b/i, 68139517542591], [/\bspearmint\b/i, 68139517509823], [/\bdaily\b|^(?!.*mouth).*\bpeppermint\b/i, 68139516854463]];
   const FLAVOURS = new Set([68139517542591, 68139517509823]);
@@ -212,7 +216,13 @@ app.post('/chat', async (req, res) => {
 
   const model = DEEP_RE.test(messages.at(-1).content) ? DEEP : FAST;
   const ctx = { cart: req.body?.cart, cards: [], actions: [] };
-  const system = systemFor(req.body?.page, req.body?.memory);
+  // 30 Dec: a straight question about the mineral amount gets a straight answer; a complaint gets no sales.
+  const asks = messages.filter(m => m.role === 'user').map(m => m.content), last = asks.at(-1), handle = String(req.body?.page?.handle || '');
+  const share = shareKind(last, asks.slice(-3, -1).join(' '), handle), upset = COMPLAINT.test(last);
+  ctx.quiet = /^(yesno|smaller|exact|doubt|agree)$/.test(share?.kind || '') || upset || FOUNDER.test(last);
+  const plain = share || upset ? (upset ? sorry(share) : answer(share)) : FALLBACK;
+  const system = systemFor(req.body?.page, req.body?.memory, note(share, upset));
+  const verify = r => { const v = check(r + ' ' + ctx.cards.map(c => c.note).join(' '), asks.slice(-2).join(' ')); const p = [...shareProblems(r, share, upset), ...v.problems]; return { ok: !p.length, problems: p }; };
   const t0 = Date.now();
   try {
     let reply = await converse(model, system, messages, ctx);
@@ -225,16 +235,16 @@ app.post('/chat', async (req, res) => {
       // Last resort before "Sorry": the fast model answers afresh with thinking off, so every word it writes is the answer.
       if (!reply) { const third = await converse(FAST, system, messages, ctx, true); reply = unfinished(third) ? (unfinished(again) ? '' : again) : third; }
     }
-    let verdict = check(reply + ' ' + ctx.cards.map(c => c.note).join(' '), messages.filter(m => m.role === 'user').slice(-2).map(m => m.content).join(' '));
+    let verdict = verify(reply);
     let guarded = 'pass';
     if (!verdict.ok) {
       ctx.cards = [];
       const why = verdict.problems.map(p => `"${p.sentence}" (${p.why})`).join('; ');
       reply = await converse(model, system, [...messages, { role: 'assistant', content: reply || '...' }, { role: 'user', content: `[Claims check, not from the shopper] Your last reply broke the claims rules: ${why}. Rewrite the whole reply within the rules. Do not mention this check.` }], ctx);
-      if (unfinished(reply)) reply = FALLBACK;
-      verdict = check(reply + ' ' + ctx.cards.map(c => c.note).join(' '), messages.filter(m => m.role === 'user').slice(-2).map(m => m.content).join(' '));
+      if (unfinished(reply)) reply = plain;
+      verdict = verify(reply);
       guarded = verdict.ok ? 'rewritten' : 'blocked';
-      if (!verdict.ok) { reply = FALLBACK; ctx.cards = []; }
+      if (!verdict.ok) { reply = plain; ctx.cards = []; }
     }
     if (guarded !== 'blocked') reply = await autoCards(reply, ctx, messages.at(-1).content, String(req.body?.page?.handle || ''), messages.some(m => m.role === 'assistant' && /To try it:/.test(m.content)));
     console.log(JSON.stringify({ evt: 'chat', model, ms: Date.now() - t0, guarded, stops: ctx.stops, out: ctx.out, think: ctx.think, said: ctx.said, blocks: ctx.blocks, first: ctx.first, toolin: ctx.toolin, retried: ctx.retried, problems: guarded === 'pass' ? undefined : verdict.problems.map(p => p.why), turns: messages.length, cards: ctx.cards.length, actions: ctx.actions.map(a => a.type), spend_today: +spend.usd.toFixed(3) }));
@@ -243,7 +253,7 @@ app.post('/chat', async (req, res) => {
     console.log(JSON.stringify({ evt: 'question', q: redact(messages.at(-1).content), turn: Math.ceil(messages.length / 2), page: [pg.type, pg.handle].filter(Boolean).map(s => String(s).slice(0, 80)).join(':') || undefined, model: model === DEEP ? 'deep' : 'fast', guarded, products: ctx.cards.map(c => c.title).slice(0, 4), actions: ctx.actions.map(a => a.type), a: redact(reply, 300) }));
     reply = oilForm(reply, messages.at(-1).content, String(req.body?.page?.handle || ''));
     reply = tidyLists(untable(reply));
-    res.json({ reply: reply || "Sorry, I couldn't answer that one. Please write to hello@clockworkrituals.com and our team will help.", cards: ctx.cards, actions: ctx.actions, suggestions: suggest(reply, messages.filter(m => m.role === 'user').map(m => m.content), String(req.body?.page?.handle || '')), model: model === DEEP ? 'deep' : 'fast' });
+    res.json({ reply: reply || "Sorry, I couldn't answer that one. Please write to hello@clockworkrituals.com and our team will help.", cards: ctx.cards, actions: ctx.actions, suggestions: upset || FOUNDER.test(last) ? [] : suggest(reply, messages.filter(m => m.role === 'user').map(m => m.content), String(req.body?.page?.handle || '')), model: model === DEEP ? 'deep' : 'fast' });
   } catch (e) {
     console.error(JSON.stringify({ evt: 'chat_error', status: e.status, message: String(e.message).slice(0, 200) }));
     res.json({ reply: BUSY, cards: [], actions: [] });
