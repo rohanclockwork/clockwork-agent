@@ -54,8 +54,9 @@ export const sorry = s => `${s && s.kind !== 'enough' ? (s.kind === 'agree' ? an
 export function note(s, upset) {
   if (!s && !upset) return '';
   const out = [];
-  if (s) out.push(`Give this answer, in these words or very close to them, and nothing more. Keep the short paragraphs and the blank lines between them:\n<<<\n${answer(s)}\n>>>\nDo not add other figures, particle sizes, prices or a product pitch. Never answer "Yes" to whether it is ${pct(s)} hydroxyapatite.`);
-  if (upset) out.push('The shopper is unhappy. Follow "If someone is upset with us" in the facts. Show no products and do not sell.');
+  if (s && upset) out.push(`Give this answer, in these words or very close to them, with the blank line between the paragraphs:\n<<<\n${sorry(s)}\n>>>`);
+  else if (s) out.push(`Give this answer, in these words or very close to them, and nothing more. Keep the short paragraphs and the blank lines between them:\n<<<\n${answer(s)}\n>>>\nDo not add other figures, particle sizes, prices or a product pitch. Never answer "Yes" to whether it is ${pct(s)} hydroxyapatite.`);
+  if (upset) out.push('The shopper is unhappy. Follow "If someone is upset with us" in the facts. Show no products and do not sell. Never comment on how our tube or label could be read or understood, and never agree that it is wrong: give the fact, say sorry once, and offer our email.');
   return out.join('\n');
 }
 const DODGE = /\b(a )?different measure\b|\bbeyond a powder percentage\b|\brecipe (itself )?stays\b|\bfull (recipe|formula) stays\b/i;
@@ -66,7 +67,10 @@ export function shareProblems(reply, s, upset = false) {
   if (!r) add('empty reply');
   if (DODGE.test(r)) add('talks around the question: leave that out and answer plainly');
   if (upset && /^\W*(yes\b|thank you for (raising|telling|taking))/i.test(r)) add('an unhappy shopper: give the plain fact, then sorry once');
-  if (s?.kind === 'enough' && (!/\b(follow the science|studied|studies)\b/i.test(r) || /\b(can't|cannot|can not) (tell|say|promise|guarantee)|\bguarantee\b/i.test(r))) add(`answer it plainly and warmly: "${answer(s).replace(/\n+/g, ' ')}"`);
+  if (upset && !/\bsorry\b/i.test(r)) add('an unhappy shopper: say sorry once, simply, and give hello@clockworkrituals.com');
+  if (upset && /shall i help you|would you like (help|me to)/i.test(r)) add('an unhappy shopper: no selling and no offer to choose a product');
+  if (upset && /\b(can|could|may|might) be (read|taken|understood|seen) as\b|right to question (that|the|our) (line|label|tube|claim)|\b(label|tube|wording) (is|was) (wrong|unclear|misleading|confusing)\b/i.test(r)) add('comments on how our label could be read: leave that out, give the fact and say sorry once');
+  if (s?.kind === 'enough' && (!/^\W*(yes\b|it is not too little)/i.test(r) || !/\bstud(y|ies|ied)\b/i.test(r) || /\b(can't|cannot|can not) (tell|say|promise|guarantee)|\bguarantee\b/i.test(r))) add(`answer it plainly and warmly: "${answer(s).replace(/\n+/g, ' ')}"`);
   if (s && r.length > 420 && !r.includes('\n')) add('one long block: use short paragraphs with a blank line between them');
   if (s?.kind === 'agree') {
     if (!/1\.55\s?%|3\.1\s?%/.test(r)) add(`the shopper named a figure: agree or correct it plainly. Say: "${answer(s).replace(/\n+/g, ' ')}"`);

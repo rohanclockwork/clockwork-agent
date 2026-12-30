@@ -21,6 +21,7 @@ const RULES = [
   [/\b(won't|will not|can't|cannot) confirm\b/i, 'refuses to confirm a figure: answer it plainly'],
   [/\b(tube|label|pack|carton)('s front)?\b[^.!?]{0,20}\b(says?|reads?|states?|prints?)\b[^.!?]{0,30}\bCarePaste\b/i, 'misquotes the tube: its front says "10% nanoXIM nano-hydroxyapatite by FLUIDINOVA", without the word CarePaste'],
   [/\bbeyond a powder percentage\b|\bdifferent measure\b/i, 'talks around what the percentage is: say that the 10% or 20% is of nanoXIM·CarePaste, the paste that carries the mineral'],
+  [/\btoothpaste (at|with) a (lower|smaller) (level|amount|percentage|dose)\b/i, 'gets the 2025 study wrong: the other toothpaste had 10% nano-hydroxyapatite, more than the 20% nanoXIM one'],
   [/\bmaximum protection\b/i, 'maximum protection'],
   [/\b(fully|completely|100\s?%) effective\b/i, 'absolute effectiveness'],
   [/\b(Oil Pulling|oil|CarePowder)\b[^.!?]{0,80}\b(maximum|highest|most)\b[^.!?]{0,40}\b(FLUIDINOVA|level|allow\w*)\b/i, 'maximum claim on Oil Pulling (not in FLUIDINOVA documents)'],
