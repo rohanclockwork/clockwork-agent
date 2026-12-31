@@ -80,20 +80,20 @@ function notPrinted(s) {
   return false;
 }
 
-// 30 Dec (Rohan): our own mineral figures only when the shopper named a figure first; then exactly these two, never any other.
+// 1 Jan 2027 (Rohan): our own mineral figures whenever the shopper asks about the amount (server.js passes figures) or names one; exactly these two, never any other.
 const RAISED = /(?<![\d.])(1\.5\d?|15\.5|3\.1|1|1\.6|3)\s?(%|per ?cent)/i;
 const OWN = /\b(1\.55|3\.1)\s?%(\s*(nano[- ]?hydroxyapatite|nHAp))?/gi;
 const SHARE_RULES = /^(gives the mineral share|percentage next to hydroxyapatite)/;
 
-export function check(text, question = null) {
-  const problems = [], raised = RAISED.test(question || '');
+export function check(text, question = null, figures = false) {
+  const problems = [], raised = figures || RAISED.test(question || '');
   const sentences = text.split(/(?<=[.!?])\s+|\n+/);
   for (const s of sentences) {
     if (notPrinted(s)) problems.push({ why: 'xylitol or potassium nitrate figure not printed on that pack: 10% xylitol is for the adult toothpastes, 5% potassium nitrate for Super Sensitive only', sentence: s.slice(0, 160) });
     if (badFigure(s)) problems.push({ why: 'amount of nanoXIM not printed on that pack', sentence: s.slice(0, 160) });
     if (question !== null && !ASKED_PROOF.test(question) && UNASKED.test(s)) problems.push({ why: 'volunteers that Clockwork has no completed trial or was not in a study, which the shopper did not ask. Leave it out and describe any study as being on the ingredient, nanoXIM, or on a hydroxyapatite toothpaste', sentence: s.slice(0, 160) });
     const allowed = ALLOW.some(a => a.test(s));
-    for (const [re, why] of RULES) if ((!allowed || HARD.has(why)) && !(why === 'percentage next to hydroxyapatite' && LAB_LINE(s)) && re.test(raised && SHARE_RULES.test(why) ? s.replace(OWN, 'a figure') : s)) problems.push({ why, sentence: s.slice(0, 160) });
+    for (const [re, why] of RULES) if ((!allowed || HARD.has(why)) && !(why === 'percentage next to hydroxyapatite' && LAB_LINE(s)) && re.test(raised && SHARE_RULES.test(why) ? s.replace(OWN, 'a figure').replace(/\b5% or 10% nHAp toothpaste/g, 'other toothpaste') : s)) problems.push({ why, sentence: s.slice(0, 160) });
   }
   return { ok: problems.length === 0, problems };
 }

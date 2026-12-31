@@ -7,7 +7,7 @@ import { check, FALLBACK } from './guard.js';
 import { redact } from './privacy.js';
 import { suggest } from './suggest.js';
 import { priceNote, shipDay, shipNote } from './prices.js';
-import { COMPLAINT, FOUNDER, answer, note, sorry, shareKind, shareProblems } from './share.js';
+import { COMPLAINT, FOUNDER, answer, asksAmount, note, sorry, shareKind, shareProblems } from './share.js';
 
 const PORT = process.env.PORT || 8080;
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://www.clockworkrituals.com,https://clockworkrituals.com,https://clockworkrituals.myshopify.com').split(',');
@@ -220,11 +220,11 @@ app.post('/chat', async (req, res) => {
   // 30 Dec: a straight question about the mineral amount gets a straight answer; a complaint gets no sales.
   const asks = messages.filter(m => m.role === 'user').map(m => m.content), last = asks.at(-1), handle = String(req.body?.page?.handle || '');
   const share = shareKind(last, asks.slice(-3, -1).join(' '), handle), upset = COMPLAINT.test(last);
-  if (share) share.again = messages.some(m => m.role === 'assistant' && /less than (10|20)%/.test(m.content));
-  ctx.quiet = /^(yesno|smaller|exact|doubt|agree)$/.test(share?.kind || '') || upset || FOUNDER.test(last);
+  if (share) share.again = messages.some(m => m.role === 'assistant' && /\b(1\.55|3\.1)%/.test(m.content));
+  ctx.quiet = /^(yesno|smaller|exact|doubt|agree|what|enough)$/.test(share?.kind || '') || upset || FOUNDER.test(last);
   const plain = share || upset ? (upset ? sorry(share) : answer(share)) : FALLBACK;
   const system = systemFor(req.body?.page, req.body?.memory, note(share, upset));
-  const verify = r => { const v = check(r + ' ' + ctx.cards.map(c => c.note).join(' '), asks.slice(-2).join(' ')); const p = [...shareProblems(r, share, upset), ...v.problems]; return { ok: !p.length, problems: p }; };
+  const verify = r => { const v = check(r + ' ' + ctx.cards.map(c => c.note).join(' '), asks.slice(-2).join(' '), !!share || asksAmount(last)); const p = [...shareProblems(r, share, upset), ...v.problems]; return { ok: !p.length, problems: p }; };
   const t0 = Date.now();
   try {
     let reply = await converse(model, system, messages, ctx);
