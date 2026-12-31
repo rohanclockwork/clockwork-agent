@@ -63,7 +63,7 @@ export function note(s, upset) {
   if (!s && !upset) return '';
   const out = [];
   if (s && upset) out.push(`Give this answer, in these words or very close to them, with the blank line between the paragraphs:\n<<<\n${sorry(s)}\n>>>`);
-  else if (s) out.push(`Give this answer, in these words or very close to them, and nothing more. Keep every figure, the short paragraphs and the blank lines between them. If the shopper wrote in Hindi or Hinglish, say the same in theirs:\n<<<\n${answer(s)}\n>>>\nDo not add other figures, particle sizes, prices or a product pitch. Never answer "Yes" to whether it is ${pct(s)} hydroxyapatite. Never name or judge another brand.`);
+  else if (s) out.push(`Give this answer, in these words or very close to them, and nothing more. Keep every paragraph to the last one, every figure and the blank lines between them. If the shopper wrote in Hindi or Hinglish, say the same in theirs:\n<<<\n${answer(s)}\n>>>\nDo not add other figures, particle sizes, prices or a product pitch. Never answer "Yes" to whether it is ${pct(s)} hydroxyapatite. Never name or judge another brand.`);
   if (upset) out.push('The shopper is unhappy. Follow "If someone is upset with us" in the facts. Show no products and do not sell. Never comment on how our tube or label could be read or understood, and never agree that it is wrong: give the fact, say sorry once, and offer our email.');
   return out.join('\n');
 }
@@ -82,6 +82,7 @@ export function shareProblems(reply, s, upset = false) {
   if (s && r.length > 420 && !r.includes('\n')) add('one long block: use short paragraphs with a blank line between them');
   if (s && !r.includes(hap(s))) add(`give the mineral figure plainly, about ${hap(s)} nHAp by weight. Say: "${(upset ? sorry(s) : answer(s)).replace(/\n+/g, ' ')}"`);
   if (s && !upset && !s.again && (!/39\.8/.test(r) || !/6\.5\s?%/.test(r) || !/\brod/i.test(r))) add(`leaves out one of the two lab studies or the rod shape. Say: "${answer(s).replace(/\n+/g, ' ')}"`);
+  if (s && !upset && !s.again && s.kind !== 'enough' && !/\b(who makes|kaun bana|science)\b/i.test(r)) add(`stops before the last paragraph (who makes it, what shape, which studies; science over marketing). Say: "${answer(s).replace(/\n+/g, ' ')}"`);
   if (s && s.kind !== 'enough' && s.kind !== 'agree') {
     if (/^\W*yes\b/i.test(r) && s.kind === 'yesno') add(`must not say "Yes": the ${pct(s)} is of nanoXIM·CarePaste, not of hydroxyapatite. Say: "${answer(s).replace(/\n+/g, ' ')}"`);
     if ((!s.again && !/nanoXIM/.test(r)) || !r.includes(pct(s))) add(`say what the ${pct(s)} is: "${answer(s).replace(/\n+/g, ' ')}"`);
