@@ -36,5 +36,5 @@ ok(!COMPLAINT.test('Is this a scam? will it really work?')&&COMPLAINT.test('this
 for(const x of [null,shareKind('its only 1 percent. rip-off','nha','')]){const a=sorry(x);ok(check(a,'q',true).ok&&!shareProblems(a,x,true).length,'complaint answer passes: '+a+JSON.stringify(check(a,'q',true).problems))}
 ok(!/^Yes/.test(answer(shareKind('isnt 10% nanoxim too little?','',''))),'too little is not answered Yes');
 for(const [h,n] of [['super-sensitive-toothpaste','Super Sensitive'],['gum-care-toothpaste','Gum Care'],['','Daily']])ok(answer(shareKind('What exactly is 10%','',h)).includes(n+' has 10% of it'),'names '+n);
-for(const x of ['what','yesno','exact','doubt','other','smaller'].map(kind=>({kind,er:false,prod:'Daily'}))){const a=answer(x);ok(/1\.55%/.test(a)&&/39\.8%/.test(a)&&/rod-shaped, not needle-shaped/.test(a)&&!/^Yes/.test(a),'full story '+x.kind)}
+for(const x of ['what','yesno','exact','doubt','other','smaller'].map(kind=>({kind,er:false,prod:'Daily'}))){const a=answer(x);ok(/1\.55%/.test(a)&&/39\.8%/.test(a)&&/6\.5% nanoXIM·CarePaste protected/.test(a)&&/rod-shaped, not needle-shaped/.test(a)&&!/^Yes/.test(a),'full story '+x.kind)}
 console.log(f?f+' failed':'share: all passed');process.exit(f?1:0);
