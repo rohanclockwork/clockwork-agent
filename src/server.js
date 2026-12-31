@@ -6,7 +6,7 @@ import { TOOLS, run } from './tools.js';
 import { check, FALLBACK } from './guard.js';
 import { redact } from './privacy.js';
 import { suggest } from './suggest.js';
-import { priceNote } from './prices.js';
+import { priceNote, shipDay, shipNote } from './prices.js';
 import { COMPLAINT, FOUNDER, answer, note, sorry, shareKind, shareProblems } from './share.js';
 
 const PORT = process.env.PORT || 8080;
@@ -62,6 +62,7 @@ function systemFor(page, memory, extra = '') {
     page?.type ? `The shopper is on: ${String(page.type).slice(0, 40)}${page.handle ? ` (${String(page.handle).slice(0, 80)})` : ''}.` : '',
     Array.isArray(memory) && memory.length ? `What this shopper asked us to remember (from their device): ${memory.slice(0, 10).map(f => String(f).slice(0, 120)).join('; ')}.` : '',
     priceNote(),
+    shipNote(),
     extra,
   ].filter(Boolean).join('\n');
   return [
@@ -187,13 +188,13 @@ async function autoCards(reply, ctx, question, handle = '', pitched = false) {
   const items = (asked.length ? asked.slice(0, 4) : named.slice(0, 2)).map(id => ({ variant_id: id }));
   if (items.length) { await run('show_products', { items }, ctx).catch(() => {}); return reply; }
   // A product or science answer that ends without a next step: add the two hero pastes and one easy question.
-  if (/\?\s*$/.test(reply) || !(BUYQ.test(question || '') || /\b(enamel|remineralis\w*|nanoXIM)\b/i.test(reply))) return reply;
+  if (/\?(\s|$)/.test(reply) || !(BUYQ.test(question || '') || /\b(enamel|remineralis\w*|nanoXIM)\b/i.test(reply))) return reply;
   await run('show_products', { items: [{ variant_id: 68139516854463 }, { variant_id: 67823587492031 }] }, ctx).catch(() => {});
   const [d, e] = [ctx.cards.find(c => c.variant_id === 68139516854463), ctx.cards.find(c => c.variant_id === 67823587492031)];
   if (!d || !e) return reply;
   // Once per chat, and never on the end of a doubt or a question about figures: there it reads as a sales pitch.
   if (pitched || /\d\s?%|\b(really|only|true|actual(ly)?|why|enough|prove|proof|tested|study|studies)\b/i.test(question || '')) return reply;
-  return `${reply}\n\nTo try it: Daily (₹${d.price}) is our everyday paste for the whole family, and Enamel Reserve (₹${e.price}) has our highest level of nanoXIM·CarePaste, for extra enamel care. Free delivery, cash on delivery, ships early January. Is it just for you, or for the whole family?`;
+  return `${reply}\n\nTo try it: Daily (₹${d.price}) is our everyday paste for the whole family, and Enamel Reserve (₹${e.price}) has our highest level of nanoXIM·CarePaste, for extra enamel care. Free delivery, cash on delivery, ships ${shipDay()}. Is it just for you, or for the whole family?`;
 }
 
 // 25 Dec: Helpful / Not helpful taps. Logged as a question line so the nightly job adds them to the Sheet; personal details are stripped, no IP or visitor ID.
